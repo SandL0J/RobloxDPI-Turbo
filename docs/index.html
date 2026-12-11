@@ -3,453 +3,1292 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>VeloDPI v1.5.0 (RobloxDPI-Turbo) — Akıllı Engel Aşma &amp; Oyun Ağı Hızlandırıcı</title>
+  <meta name="description" content="VeloDPI v1.5.0 — Windows 10/11 (x64) için süreç içi WinDivert 2.2 tabanlı, %0 hız etkili akıllı engel aşma ve oyun ağı hızlandırıcı.">
+  <title>VeloDPI — Akıllı Engel Aşma &amp; Oyun Ağı Hızlandırıcı</title>
+  <link rel="icon" type="image/svg+xml" href="logo.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
     :root {
-      --bg: #0f172a;
-      --surface: #1e293b;
-      --surface-alt: #0b1220;
-      --border: #334155;
-      --emerald: #10b981;
-      --emerald-hover: #059669;
-      --blue: #3b82f6;
-      --text: #f8fafc;
-      --muted: #94a3b8;
+      --bg: #09090b;
+      --bg-elevated: #111115;
+      --surface: rgba(255, 255, 255, 0.028);
+      --surface-hover: rgba(255, 255, 255, 0.05);
+      --surface-solid: #131318;
+      --border: rgba(255, 255, 255, 0.085);
+      --border-strong: rgba(255, 255, 255, 0.16);
+      --accent: #10b981;
+      --accent-bright: #34d399;
+      --accent-hover: #059669;
+      --accent-soft: rgba(16, 185, 129, 0.12);
+      --accent-border: rgba(16, 185, 129, 0.32);
+      --text: #f4f4f5;
+      --text-secondary: #a1a1aa;
+      --text-muted: #71717a;
+      --radius: 16px;
+      --radius-sm: 10px;
+      --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --font-mono: "JetBrains Mono", Consolas, monospace;
     }
+
     * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+
     body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: radial-gradient(circle at top center, #13233d 0%, var(--bg) 55%);
+      font-family: var(--font-sans);
+      background-color: var(--bg);
+      background-image:
+        radial-gradient(ellipse 75% 42% at 50% -8%, rgba(16, 185, 129, 0.14), transparent 68%),
+        radial-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+      background-size: 100% 100%, 28px 28px;
       color: var(--text);
       line-height: 1.6;
-      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
     }
+
+    a { color: inherit; text-decoration: none; }
+    button { font-family: inherit; }
+
     .container {
-      max-width: 1080px;
+      max-width: 1120px;
       margin: 0 auto;
-      padding: 48px 20px 64px;
+      padding: 0 24px;
     }
-    .hero {
-      text-align: center;
-      padding: 36px 20px 44px;
+
+    /* Navigation */
+    .nav {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      background: rgba(9, 9, 11, 0.76);
       border-bottom: 1px solid var(--border);
     }
-    .badge {
-      display: inline-block;
-      background: rgba(16, 185, 129, 0.14);
-      color: var(--emerald);
-      border: 1px solid rgba(16, 185, 129, 0.35);
-      padding: 6px 14px;
-      border-radius: 999px;
-      font-size: 13px;
-      font-weight: 600;
-      margin-bottom: 18px;
-    }
-    h1 {
-      font-size: clamp(2.1rem, 4.6vw, 3.2rem);
-      font-weight: 800;
-      letter-spacing: -0.02em;
-      margin-bottom: 8px;
-    }
-    .hero-tagline {
-      color: var(--emerald);
-      font-size: 1.05rem;
-      font-weight: 700;
-      margin-bottom: 12px;
-    }
-    .subtitle {
-      color: var(--muted);
-      font-size: 1.06rem;
-      max-width: 840px;
-      margin: 0 auto 28px;
-    }
-    .cta-group {
+    .nav-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 14px 24px;
       display: flex;
-      gap: 14px;
-      justify-content: center;
-      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
     }
-    .btn {
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      font-size: 1.05rem;
+      letter-spacing: -0.02em;
+    }
+    .brand img { width: 28px; height: 28px; display: block; }
+    .brand-ver {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--accent-bright);
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 28px;
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text-secondary);
+    }
+    .nav-links a:hover { color: var(--text); }
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .btn-ghost {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 8px 14px;
+      border-radius: 9px;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      border: 1px solid transparent;
+      transition: all 0.15s ease;
+    }
+    .btn-ghost:hover {
+      color: var(--text);
+      background: var(--surface-hover);
+      border-color: var(--border);
+    }
+    .btn-nav-primary {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 8px 16px;
+      border-radius: 9px;
+      font-size: 13.5px;
+      font-weight: 700;
+      background: var(--accent);
+      color: #032217;
+      transition: all 0.15s ease;
+    }
+    .btn-nav-primary:hover { background: var(--accent-bright); }
+
+    /* Hero */
+    .hero {
+      padding: 76px 0 40px;
+      text-align: center;
+    }
+    .pill-badge {
       display: inline-flex;
       align-items: center;
       gap: 8px;
-      padding: 14px 26px;
-      border-radius: 10px;
-      font-weight: 700;
-      font-size: 15px;
-      text-decoration: none;
-      transition: transform 0.15s ease, background 0.15s ease;
-    }
-    .btn:hover { transform: translateY(-2px); }
-    .btn-primary {
-      background: var(--emerald);
-      color: #052e16;
-      box-shadow: 0 10px 28px rgba(16, 185, 129, 0.25);
-    }
-    .btn-primary:hover { background: var(--emerald-hover); color: #ffffff; }
-    .btn-secondary {
-      background: var(--surface);
-      color: var(--text);
-      border: 1px solid var(--border);
-    }
-    .btn-secondary:hover { background: #293548; }
-    .meta-note {
-      margin-top: 14px;
-      font-size: 13px;
-      color: var(--muted);
-    }
-    .meta-note a {
-      color: var(--emerald);
-      text-decoration: none;
-      font-weight: 600;
-    }
-    .highlight-panel {
-      background: linear-gradient(135deg, rgba(16, 185, 129, 0.10), rgba(59, 130, 246, 0.08));
-      border: 1px solid rgba(16, 185, 129, 0.30);
-      border-radius: 16px;
-      padding: 24px 26px;
-      margin: 34px 0 16px;
-    }
-    .highlight-panel h2 {
-      font-size: 1.25rem;
-      margin-bottom: 10px;
-      color: var(--text);
-    }
-    .highlight-panel p {
-      font-size: 14.5px;
-      color: var(--muted);
-      margin-bottom: 12px;
-    }
-    .pill-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      margin-top: 12px;
-    }
-    .pill {
-      display: inline-block;
-      background: var(--surface-alt);
-      border: 1px solid var(--border);
-      color: var(--text);
-      padding: 5px 12px;
+      padding: 6px 14px;
       border-radius: 999px;
-      font-size: 12.5px;
-      font-weight: 600;
-    }
-    .grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
-      gap: 16px;
-      margin: 26px 0 36px;
-    }
-    .card {
       background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 22px;
-      transition: border-color 0.15s ease, transform 0.15s ease;
+      border: 1px solid var(--border-strong);
+      color: var(--text-secondary);
+      font-size: 13px;
+      font-weight: 500;
+      margin-bottom: 24px;
     }
-    .card:hover {
-      border-color: rgba(16, 185, 129, 0.45);
-      transform: translateY(-2px);
+    .pill-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 10px var(--accent);
     }
-    .card h3 {
-      font-size: 16px;
-      margin-bottom: 8px;
+    .hero h1 {
+      font-size: clamp(2.5rem, 5.6vw, 4.1rem);
+      font-weight: 800;
+      letter-spacing: -0.04em;
+      line-height: 1.08;
+      max-width: 820px;
+      margin: 0 auto 20px;
+    }
+    .hero h1 .grad {
+      background: linear-gradient(135deg, #ffffff 15%, #34d399 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .hero-desc {
+      font-size: clamp(1.02rem, 1.5vw, 1.15rem);
+      color: var(--text-secondary);
+      max-width: 640px;
+      margin: 0 auto 32px;
+      font-weight: 400;
+    }
+    .hero-cta {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      padding: 13px 26px;
+      border-radius: 11px;
+      font-size: 15px;
+      font-weight: 700;
+      background: var(--accent);
+      color: #032217;
+      box-shadow: 0 0 0 1px rgba(16, 185, 129, 0.4), 0 12px 32px -8px rgba(16, 185, 129, 0.45);
+      transition: transform 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+    }
+    .btn-primary:hover {
+      background: var(--accent-bright);
+      transform: translateY(-1px);
+      box-shadow: 0 0 0 1px rgba(52, 211, 153, 0.5), 0 16px 36px -8px rgba(16, 185, 129, 0.55);
+    }
+    .btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      padding: 13px 24px;
+      border-radius: 11px;
+      font-size: 15px;
+      font-weight: 600;
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border-strong);
+      transition: transform 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+    .btn-secondary:hover {
+      background: var(--surface-hover);
+      border-color: rgba(255, 255, 255, 0.25);
+      transform: translateY(-1px);
+    }
+    .hero-meta {
+      font-size: 13px;
+      color: var(--text-muted);
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 18px;
+    }
+    .hero-meta span {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* Interactive App Window Mockup */
+    .mockup-shell {
+      margin: 48px auto 0;
+      max-width: 920px;
+      border-radius: 18px;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.09) 0%, rgba(255, 255, 255, 0.02) 100%);
+      padding: 1px;
+      box-shadow: 0 32px 80px -20px rgba(0, 0, 0, 0.85), 0 0 60px -20px rgba(16, 185, 129, 0.18);
+      text-align: left;
+    }
+    .mockup-window {
+      background: #0d0f14;
+      border-radius: 17px;
+      overflow: hidden;
+    }
+    .mockup-titlebar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 18px;
+      background: #12151d;
+      border-bottom: 1px solid var(--border);
+      font-size: 12.5px;
+      color: var(--text-secondary);
+    }
+    .mockup-title-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 600;
       color: var(--text);
     }
-    .card p {
-      font-size: 14px;
-      color: var(--muted);
+    .mockup-title-left img { width: 18px; height: 18px; }
+    .mockup-win-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .win-pill {
+      font-size: 11.5px;
+      padding: 4px 10px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.15s ease;
+    }
+    .win-pill:hover, .win-pill.active {
+      color: var(--text);
+      border-color: var(--accent-border);
+      background: var(--accent-soft);
+    }
+    .mockup-body {
+      padding: 20px;
+      display: grid;
+      gap: 16px;
+    }
+    .mockup-header-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 14px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+    .status-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--accent-bright);
+      background: rgba(16, 185, 129, 0.12);
+      border: 1px solid rgba(16, 185, 129, 0.3);
+      padding: 6px 12px;
+      border-radius: 8px;
+    }
+    .status-chip .pulse {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent-bright);
+      box-shadow: 0 0 8px var(--accent-bright);
+    }
+    .mockup-controls {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .profile-select {
+      background: #151923;
+      color: var(--text);
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      padding: 7px 12px;
+      font-size: 13px;
+      font-family: inherit;
+      outline: none;
+      cursor: pointer;
+    }
+    .profile-select:focus { border-color: var(--accent); }
+    .mock-btn-stop {
+      background: rgba(239, 68, 68, 0.14);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.32);
+      border-radius: 8px;
+      padding: 7px 14px;
+      font-size: 12.5px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+    .mockup-metrics {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+    }
+    .metric-card {
+      background: #12151e;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+    }
+    .metric-label {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+      font-weight: 500;
+    }
+    .metric-value {
+      font-family: var(--font-mono);
+      font-size: 1.15rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+    .metric-value.good { color: var(--accent-bright); }
+    .metric-sub {
+      margin-top: 4px;
+      font-size: 11.5px;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .mockup-tabs {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .mock-tab {
+      font-size: 12px;
+      padding: 6px 12px;
+      border-radius: 7px;
+      color: var(--text-secondary);
+      background: transparent;
+      border: 1px solid transparent;
+    }
+    .mock-tab.active {
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.06);
+      border-color: var(--border);
+      font-weight: 600;
+    }
+    .mockup-log {
+      background: #090b10;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text-secondary);
+      display: grid;
+      gap: 5px;
+    }
+    .log-ok { color: var(--accent-bright); }
+    .log-info { color: #93c5fd; }
+    .mockup-window.compact-mode .mockup-tabs,
+    .mockup-window.compact-mode .mockup-log { display: none; }
+    .mockup-window.compact-mode .mockup-metrics { grid-template-columns: repeat(2, 1fr); }
+
+    /* Sections */
+    section.block {
+      padding: 80px 0 0;
+    }
+    .section-eyebrow {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--accent-bright);
+      margin-bottom: 10px;
     }
     .section-title {
-      font-size: 1.45rem;
-      font-weight: 700;
-      margin: 40px 0 16px;
+      font-size: clamp(1.65rem, 3vw, 2.25rem);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1.18;
+      margin-bottom: 12px;
     }
     .section-lead {
-      color: var(--muted);
-      font-size: 14.5px;
-      margin-bottom: 16px;
+      font-size: 15.5px;
+      color: var(--text-secondary);
+      max-width: 640px;
+      margin-bottom: 36px;
     }
-    .steps {
+
+    /* Bento Grid */
+    .bento {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      grid-template-columns: repeat(12, 1fr);
       gap: 16px;
     }
-    .step-num {
+    .bento-card {
+      grid-column: span 4;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 26px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 18px;
+      transition: border-color 0.2s ease, background 0.2s ease;
+    }
+    .bento-card:hover {
+      border-color: var(--border-strong);
+      background: var(--surface-hover);
+    }
+    .bento-card.span-7 { grid-column: span 7; }
+    .bento-card.span-5 { grid-column: span 5; }
+    .bento-card.span-6 { grid-column: span 6; }
+    .icon-box {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      color: var(--accent-bright);
       display: inline-flex;
-      width: 28px;
-      height: 28px;
       align-items: center;
       justify-content: center;
-      border-radius: 8px;
-      background: rgba(59, 130, 246, 0.18);
-      color: var(--blue);
+      margin-bottom: 16px;
+    }
+    .bento-card h3 {
+      font-size: 17px;
       font-weight: 700;
+      letter-spacing: -0.015em;
+      margin-bottom: 8px;
+    }
+    .bento-card p {
       font-size: 14px;
-      margin-bottom: 10px;
+      color: var(--text-secondary);
+    }
+    .tag-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .mini-tag {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--text-secondary);
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border);
+      padding: 4px 10px;
+      border-radius: 6px;
+    }
+    .mini-tag.accent {
+      color: var(--accent-bright);
+      background: var(--accent-soft);
+      border-color: var(--accent-border);
+    }
+    .tier-strip {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 6px;
+    }
+    .tier-dot {
+      text-align: center;
+      padding: 8px 4px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-secondary);
+    }
+    .tier-dot strong {
+      display: block;
+      font-size: 13px;
+      color: var(--text);
+      margin-bottom: 2px;
+    }
+    .tier-dot.zero {
+      border-color: var(--accent-border);
+      background: var(--accent-soft);
+      color: var(--accent-bright);
+    }
+    .tier-dot.zero strong { color: var(--accent-bright); }
+
+    /* Tabbed Technical Explorer */
+    .tab-bar {
+      display: inline-flex;
+      gap: 6px;
+      padding: 5px;
+      border-radius: 12px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+    .tab-btn {
+      padding: 9px 18px;
+      border-radius: 8px;
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .tab-btn:hover { color: var(--text); }
+    .tab-btn.active {
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text);
+    }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    .table-wrap {
+      overflow-x: auto;
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      background: var(--bg-elevated);
     }
     table {
       width: 100%;
       border-collapse: collapse;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      overflow: hidden;
-      font-size: 14px;
+      min-width: 680px;
+      font-size: 13.8px;
     }
     th, td {
-      padding: 13px 16px;
+      padding: 15px 18px;
       text-align: left;
       border-bottom: 1px solid var(--border);
       vertical-align: top;
     }
     th {
-      background: var(--surface-alt);
-      color: var(--muted);
-      font-weight: 600;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      background: rgba(255, 255, 255, 0.02);
     }
     tr:last-child td { border-bottom: none; }
-    .impact-zero {
-      color: var(--emerald);
-      font-weight: 700;
-      white-space: nowrap;
-    }
-    .impact-balanced {
-      color: #60a5fa;
-      font-weight: 600;
-      white-space: nowrap;
-    }
-    .impact-strong {
-      color: #fbbf24;
-      font-weight: 600;
-      white-space: nowrap;
-    }
+    .badge-zero { color: var(--accent-bright); font-weight: 600; white-space: nowrap; }
+    .badge-bal { color: #93c5fd; font-weight: 600; white-space: nowrap; }
+    .badge-str { color: #fbbf24; font-weight: 600; white-space: nowrap; }
+
     code {
-      background: var(--surface-alt);
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      color: #d4d4d8;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--border);
       padding: 2px 6px;
       border-radius: 5px;
-      font-family: Consolas, monospace;
-      color: #93c5fd;
-      font-size: 13px;
+      white-space: nowrap;
     }
+
+    /* Steps + Verification */
+    .steps-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+    .step-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+    }
+    .step-num {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--accent-bright);
+      margin-bottom: 10px;
+    }
+    .step-card h3 { font-size: 16px; font-weight: 700; margin-bottom: 6px; }
+    .step-card p { font-size: 13.8px; color: var(--text-secondary); }
+
+    .verify-bar {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 22px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+    .verify-meta {
+      display: grid;
+      gap: 4px;
+    }
+    .verify-label {
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      font-weight: 600;
+    }
+    .verify-hash {
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      color: var(--accent-bright);
+      word-break: break-all;
+    }
+    .copy-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 9px 16px;
+      border-radius: 9px;
+      background: var(--surface-hover);
+      border: 1px solid var(--border-strong);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .copy-btn:hover { border-color: var(--accent-border); color: var(--accent-bright); }
+
+    /* FAQ */
+    .faq-grid {
+      display: grid;
+      gap: 10px;
+    }
+    details {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      padding: 18px 22px;
+      transition: border-color 0.15s ease;
+    }
+    details[open] { border-color: var(--border-strong); }
+    summary {
+      cursor: pointer;
+      list-style: none;
+      font-weight: 600;
+      font-size: 15px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    summary::-webkit-details-marker { display: none; }
+    summary::after {
+      content: "+";
+      font-family: var(--font-mono);
+      font-size: 18px;
+      color: var(--accent-bright);
+      font-weight: 400;
+    }
+    details[open] summary::after { content: "−"; }
+    details p {
+      margin-top: 12px;
+      font-size: 14px;
+      color: var(--text-secondary);
+      max-width: 820px;
+    }
+
+    /* Footer */
     footer {
-      margin-top: 52px;
-      padding-top: 22px;
+      margin-top: 92px;
       border-top: 1px solid var(--border);
-      text-align: center;
-      color: var(--muted);
-      font-size: 13px;
+      padding: 32px 0 44px;
     }
-    footer a { color: var(--emerald); text-decoration: none; }
+    .footer-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 16px;
+      font-size: 13.5px;
+      color: var(--text-muted);
+    }
+    .footer-links {
+      display: flex;
+      gap: 22px;
+      flex-wrap: wrap;
+    }
+    .footer-links a:hover { color: var(--text); }
+
+    @media (max-width: 900px) {
+      .bento-card, .bento-card.span-7, .bento-card.span-5, .bento-card.span-6 { grid-column: span 12; }
+      .mockup-metrics { grid-template-columns: repeat(2, 1fr); }
+      .steps-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 680px) {
+      .nav-links { display: none; }
+      .hero { padding-top: 48px; }
+      .tier-strip { grid-template-columns: repeat(3, 1fr); }
+      .mockup-titlebar { flex-direction: column; align-items: flex-start; gap: 10px; }
+    }
   </style>
 </head>
 <body>
-  <div class="container">
+  <header class="nav">
+    <div class="nav-inner">
+      <a class="brand" href="#">
+        <img src="logo.svg" alt="VeloDPI">
+        <span>VeloDPI</span>
+        <span class="brand-ver">v1.5.0</span>
+      </a>
+      <nav class="nav-links">
+        <a href="#ozellikler">Özellikler</a>
+        <a href="#detaylar">Sihirbaz &amp; Profiller</a>
+        <a href="#kurulum">Kurulum</a>
+        <a href="#sss">SSS</a>
+      </nav>
+      <div class="nav-actions">
+        <a class="btn-ghost" href="https://github.com/SandL0J/RobloxDPI-Turbo">GitHub</a>
+        <a class="btn-nav-primary" href="https://github.com/SandL0J/RobloxDPI-Turbo/releases/latest/download/RobloxDPI-Turbo-v1.5.0-win64.zip">İndir</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
     <section class="hero">
-      <div class="badge">v1.5.0 • VeloDPI • Windows 10 / 11 (x64) • WinDivert 2.2 In-Process</div>
-      <h1>VeloDPI</h1>
-      <p class="hero-tagline">VeloDPI v1.5.0 (RobloxDPI-Turbo) — Akıllı Engel Aşma &amp; Oyun Ağı Hızlandırıcı</p>
-      <p class="subtitle">
-        Önce <code>%0 Hız Etkisi</code> sunan en hafif yöntemi deneyip yalnızca gerektiğinde güçlenen <strong>6 Kademeli En Hafif-Önce</strong> sihirbazı (<code>✨ En Hafif Ayarı Bul</code>), <strong>Dinamik Gerçekçi Sahte TLS Paketleri</strong> (<code>DynamicFakeTls</code>), <strong>Banka / e-Devlet / Anti-Cheat Hariç Tutma Listesi</strong>, <strong>Discord Ses 2x Kısa-TTL Çoklu UDP Desync</strong>, <strong>Kompakt ↔ Gelişmiş Görünüm</strong>, <strong>Oyun İçi Şeffaf Mini Bilgi Çubuğu (<code>Ctrl+Shift+O</code>)</strong>, <strong>Tam Sessiz Oyun Modu</strong> ve <strong>Ağ Parmak İzi Hafızası</strong> sunan native masaüstü uygulaması.
+      <div class="pill-badge">
+        <span class="pill-dot"></span>
+        <span>v1.5.0 Yayında — Windows 10 &amp; 11 (x64) • WinDivert 2.2</span>
+      </div>
+      <h1><span class="grad">Engelleri Aşın.</span><br>Pinginizi Koruyun.</h1>
+      <p class="hero-desc">
+        VeloDPI, Roblox ve Discord için harici betik gerektirmeyen native Windows DPI aracıdır.
+        Önce <code>%0 hız etkili</code> en hafif ayarı bulur; banka, e-Devlet ve anti-cheat trafiğine hiç dokunmaz.
       </p>
-      <div class="cta-group">
-        <a class="btn btn-primary" href="https://github.com/SandL0J/RobloxDPI-Turbo/releases/latest/download/RobloxDPI-Turbo-v1.5.0-win64.zip">
-          ⬇️ Hemen İndir (v1.5.0 ZIP)
+      <div class="hero-cta">
+        <a class="btn-primary" href="https://github.com/SandL0J/RobloxDPI-Turbo/releases/latest/download/RobloxDPI-Turbo-v1.5.0-win64.zip">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          v1.5.0 İndir (ZIP)
         </a>
-        <a class="btn btn-secondary" href="https://github.com/SandL0J/RobloxDPI-Turbo/releases/tag/v1.5.0">
-          🏷️ v1.5.0 Sürüm Notları
+        <a class="btn-secondary" href="https://github.com/SandL0J/RobloxDPI-Turbo/releases/tag/v1.5.0">
+          Sürüm Notları
         </a>
-        <a class="btn btn-secondary" href="https://github.com/SandL0J/RobloxDPI-Turbo">
-          GitHub Deposunu İncele
+        <a class="btn-secondary" href="https://github.com/SandL0J/RobloxDPI-Turbo">
+          Kaynak Kodu
         </a>
       </div>
-      <p class="meta-note">
-        Windows 10 (1809–22H2) ve Windows 11 x64 uyumlu • Ek kurulum gerektirmez • Yönetici (UAC) izni otomatik istenir • <a href="https://github.com/SandL0J/RobloxDPI-Turbo/releases/latest">Son Sürüm</a>
-      </p>
+      <div class="hero-meta">
+        <span>Tek dosya (.exe) • Konsol penceresi yok</span>
+        <span>Ek kurulum gerektirmez (.NET 4.x)</span>
+        <span>Taşınabilir settings.json</span>
+      </div>
+
+      <!-- Interactive App Preview -->
+      <div class="mockup-shell" aria-label="VeloDPI etkileşimli arayüz önizlemesi">
+        <div class="mockup-window" id="app-preview">
+          <div class="mockup-titlebar">
+            <div class="mockup-title-left">
+              <img src="logo.svg" alt="">
+              <span>VeloDPI v1.5.0 — Akıllı Engel Aşma &amp; Oyun Ağı Hızlandırıcı</span>
+            </div>
+            <div class="mockup-win-controls">
+              <button type="button" class="win-pill active" id="btn-view-full" onclick="setPreviewMode(false)">Gelişmiş</button>
+              <button type="button" class="win-pill" id="btn-view-simple" onclick="setPreviewMode(true)">Basit</button>
+              <span class="win-pill" style="cursor:default;">Arka Plan</span>
+            </div>
+          </div>
+          <div class="mockup-body">
+            <div class="mockup-header-row">
+              <div class="status-chip">
+                <span class="pulse"></span>
+                <span>AKTİF / ÇALIŞIYOR</span>
+              </div>
+              <div class="mockup-controls">
+                <select class="profile-select" id="preview-profile" onchange="updatePreviewProfile()">
+                  <option value="balanced">Akıllı Dengeli (Önerilen)</option>
+                  <option value="light">Hafif &amp; Hızlı (%0 Kayıp)</option>
+                  <option value="list">Seçili Siteler (Liste Modu)</option>
+                  <option value="classic">Klasik Uyumluluk</option>
+                  <option value="strong">Tam Güç (Katı ISS)</option>
+                </select>
+                <span class="mock-btn-stop">DURDUR</span>
+              </div>
+            </div>
+
+            <div class="mockup-metrics">
+              <div class="metric-card">
+                <div class="metric-label">Anlık CDN Ping</div>
+                <div class="metric-value good" id="m-ping">8 ms</div>
+                <div class="metric-sub" id="m-loss">Kayıp: %0 • Tekrar: 0</div>
+              </div>
+              <div class="metric-card">
+                <div class="metric-label">Aktif Mod</div>
+                <div class="metric-value" id="m-mode" style="font-size:0.95rem;">Auto-TTL + SNI</div>
+                <div class="metric-sub" id="m-impact">Sıfır Takılma (Dengeli)</div>
+              </div>
+              <div class="metric-card">
+                <div class="metric-label">DNS / Koruma</div>
+                <div class="metric-value" id="m-dns" style="font-size:0.95rem;">Cloudflare 1.1.1.1</div>
+                <div class="metric-sub">Whitelist: 18 alan adı aktif</div>
+              </div>
+              <div class="metric-card">
+                <div class="metric-label">Oyun Sunucusu</div>
+                <div class="metric-value" style="font-size:0.95rem;">Frankfurt (DE)</div>
+                <div class="metric-sub">Discord RTC 2x UDP hazır</div>
+              </div>
+            </div>
+
+            <div class="mockup-tabs">
+              <span class="mock-tab active">1. Canlı Aktivite</span>
+              <span class="mock-tab">2. DNS Hız Testi</span>
+              <span class="mock-tab">3. Ayarlar ve Siteler</span>
+              <span class="mock-tab">4. Otomatik Kurulum ve Test</span>
+            </div>
+
+            <div class="mockup-log" id="m-log">
+              <div><span class="log-ok">[SAĞLIK]</span> Eski çakışan DPI süreci bulunmadı. WinDivert 2.2 sürücüsü hazır.</div>
+              <div><span class="log-info">[AĞ HAFIZASI]</span> Bu ağ için kaydedilen profil yüklendi: <strong id="log-prof" style="color:#f4f4f5;">Akıllı Dengeli (Önerilen)</strong></div>
+              <div><span class="log-ok">[MOTOR]</span> Dinamik Sahte TLS + Hariç Tutma Listesi (e-Devlet, bankalar, anti-cheat) devrede.</div>
+            </div>
+          </div>
+        </div>
+      </div>
     </section>
 
-    <section class="highlight-panel">
-      <h2>🎯 Neden Önce En Hafif Yöntem? (%0 Hız Etkisi)</h2>
-      <p>
-        Her internet servis sağlayıcısı aynı sertlikte filtre uygulamaz. <strong>VeloDPI v1.5.0</strong>, önce <code>%0 Hız Etkisi</code> sunan en hafif ayarları dener; ilk temiz geçen ayarda <strong>erken durur</strong>, <code>lists/exclude_whitelist.txt</code> ile banka, e-Devlet ve anti-cheat trafiğini tüm modlarda dokunulmadan geçirir ve yalnızca erişim düşerse otomatik üst kademeye yükselir (<code>[OTO-YÜKSELTME]</code>).
+    <!-- Bento Grid Features -->
+    <section class="block" id="ozellikler">
+      <div class="section-eyebrow">Mimari ve Yetenekler</div>
+      <h2 class="section-title">Gerektiği kadar müdahale, sıfır takılma.</h2>
+      <p class="section-lead">
+        VeloDPI, tüm internet trafiğinizi yavaşlatmak yerine hattınızın ihtiyacına göre en hafif yöntemi seçer ve oyun sırasında arka plan yükünü sıfırlar.
       </p>
-      <div class="pill-row">
-        <span class="pill">🎭 Dinamik Gerçekçi Sahte TLS</span>
-        <span class="pill">🛡️ Banka / e-Devlet / Anti-Cheat Whitelist</span>
-        <span class="pill">🎙️ Discord RTC 2x Çoklu UDP Desync</span>
-        <span class="pill">◱ Kompakt ↔ Gelişmiş Görünüm</span>
-        <span class="pill">🪟 Şeffaf Mini Bilgi Çubuğu (Ctrl+Shift+O)</span>
-        <span class="pill">🤫 Tam Sessiz Oyun Modu</span>
+
+      <div class="bento">
+        <div class="bento-card span-7">
+          <div>
+            <div class="icon-box">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+            </div>
+            <h3>6 Kademeli En Hafif-Önce Sihirbaz</h3>
+            <p>
+              Üst çubuktaki <code>En Hafif Ayar</code> düğmesiyle başlar. Her kademe öncesi DNS önbelleğini temizler, Roblox ve Discord hedeflerini paralel test eder ve temiz geçen <strong>en hafif</strong> kademede durarak ayarı ağ hafızasına kaydeder.
+            </p>
+          </div>
+          <div class="tier-strip">
+            <div class="tier-dot zero"><strong>K1</strong>%0 Kayıp</div>
+            <div class="tier-dot zero"><strong>K2</strong>%0 Kayıp</div>
+            <div class="tier-dot"><strong>K3</strong>Dengeli</div>
+            <div class="tier-dot"><strong>K4</strong>Port 5353</div>
+            <div class="tier-dot"><strong>K5</strong>Katı ISS</div>
+            <div class="tier-dot"><strong>K6</strong>DoH HTTPS</div>
+          </div>
+        </div>
+
+        <div class="bento-card span-5">
+          <div>
+            <div class="icon-box">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            </div>
+            <h3>Banka, e-Devlet &amp; Anti-Cheat Koruması</h3>
+            <p>
+              <code>lists/exclude_whitelist.txt</code> listesi 5 profilin tamamında varsayılan olarak aktiftir. Kritik siteler ve anti-cheat servisleri hiçbir DPI müdahalesi olmadan doğrudan geçer.
+            </p>
+          </div>
+          <div class="tag-row">
+            <span class="mini-tag accent">turkiye.gov.tr</span>
+            <span class="mini-tag">11 Türk Bankası</span>
+            <span class="mini-tag">Riot / Valorant</span>
+            <span class="mini-tag">EasyAC &amp; BattlEye</span>
+            <span class="mini-tag">Steam &amp; Epic</span>
+          </div>
+        </div>
+
+        <div class="bento-card">
+          <div>
+            <div class="icon-box">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>
+            </div>
+            <h3>Discord Ses 2x UDP Desync</h3>
+            <p>
+              Ses kanalı bağlantısı kurulurken iki kısa ömürlü sahte UDP paketi göndererek <code>RTC Connecting</code> takılmalarını oyun trafiğine dokunmadan çözer.
+            </p>
+          </div>
+        </div>
+
+        <div class="bento-card">
+          <div>
+            <div class="icon-box">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            </div>
+            <h3>5'li Yedekli Şifreli DoH Proxy</h3>
+            <p>
+              Sıcak önbellek (<code>doh_cache.txt</code>) ve 5 sunuculuk otomatik yedekleme havuzuyla (Cloudflare, AdGuard, Google, OpenDNS, 1.0.0.1) kesintisiz şifreli DNS sağlar.
+            </p>
+          </div>
+        </div>
+
+        <div class="bento-card">
+          <div>
+            <div class="icon-box">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+            </div>
+            <h3>Basit Görünüm &amp; Mini Bilgi Çubuğu</h3>
+            <p>
+              Tek tıkla sade <code>Basit</code> panele geçin; <code>Ctrl + Shift + O</code> ile oyun sırasında tıklama geçiren şeffaf ping ve sunucu bölgesi çubuğunu açın.
+            </p>
+          </div>
+        </div>
+
+        <div class="bento-card span-6">
+          <div>
+            <div class="icon-box">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+            </div>
+            <h3>Dinamik Sahte TLS &amp; Sıfır Bellek Tahsisi</h3>
+            <p>
+              8 farklı meşru alan adı havuzundan her bağlantıda rastgele TLS paketi üretir, SNI bölme noktasını kaydırır ve geçerli checksum ile ağ kartı kaynaklı takılmaları engeller.
+            </p>
+          </div>
+        </div>
+
+        <div class="bento-card span-6">
+          <div>
+            <div class="icon-box">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v4"/><path d="m16.2 7.8 2.9-2.9"/><path d="M18 12h4"/><path d="m16.2 16.2 2.9 2.9"/><path d="M12 18v4"/><path d="m4.9 19.1 2.9-2.9"/><path d="M2 12h4"/><path d="m4.9 4.9 2.9 2.9"/></svg>
+            </div>
+            <h3>Ağ Hafızası &amp; Otomatik Üst Kademe Yükseltme</h3>
+            <p>
+              Anonim ağ parmak iziyle (ham MAC/IP saklamadan) her Wi-Fi/ISS için doğru profili hatırlar; bağlantı koparsa motoru kesintisiz bir üst kademeye yükseltir.
+            </p>
+          </div>
+        </div>
       </div>
     </section>
 
-    <h2 class="section-title">🪄 6 Kademeli En Hafif-Önce Oto-Bypass Sihirbazı (✨ En Hafif Ayarı Bul)</h2>
-    <p class="section-lead">
-      Üst başlık çubuğundaki <code>✨ En Hafif Ayar</code> düğmesinden, <code>4. Akıllı Kurulum &amp; Tanı</code> sekmesinden veya Sistem Tepsisi sağ tık menüsünden tek tıkla başlar. Her kademe öncesi <code>dnsapi.dll</code> üzerinden <code>DnsFlushResolverCache</code> çağrısı ile önbellek temizlenir; <code>www.roblox.com</code>, <code>apis.roblox.com</code>, <code>tr.rbxcdn.com</code> ve <code>discord.com</code> canlı test edilir.
-    </p>
-    <table>
-      <thead>
-        <tr>
-          <th>Kademe &amp; Yöntem</th>
-          <th>Hız Etkisi</th>
-          <th>DNS / DoH &amp; QUIC</th>
-          <th>Nasıl Çalışır?</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr>
-          <td><strong>Kademe 1: Seçili Siteler (Liste Modu)</strong></td>
-          <td class="impact-zero">%0 Hız Etkisi (En Hafif)</td>
-          <td>Seçili / Temiz DNS + QUIC→TCP</td>
-          <td>Yalnızca özel alan adı listenizdeki sitelere dokunur; whitelist, banka, Steam ve diğer siteler ham hızda kalır.</td>
-        </tr>
-        <tr>
-          <td><strong>Kademe 2: Hafif &amp; Hızlı (%0 Kayıp)</strong></td>
-          <td class="impact-zero">%0 Hız Etkisi (Çok Hafif)</td>
-          <td>Seçili / Temiz DNS + QUIC→TCP</td>
-          <td>Sahte paket göndermeden Dinamik Mid-SNI / ters parçalama, pasif DPI engelleme ve QUIC hızlı TCP geçişi uygular.</td>
-        </tr>
-        <tr>
-          <td><strong>Kademe 3: Akıllı Dengeli (Önerilen)</strong></td>
-          <td class="impact-balanced">Sıfır Takılma (Dengeli)</td>
-          <td>Seçili / Temiz DNS + QUIC→TCP</td>
-          <td>Gelen <code>SYN+ACK</code> TTL değerinden hesaplanan Auto-TTL ile <code>DynamicFakeTls</code> sahte paketi + Dinamik Mid-SNI parçalar.</td>
-        </tr>
-        <tr>
-          <td><strong>Kademe 4: Akıllı Dengeli + Alternatif DNS (5353)</strong></td>
-          <td class="impact-balanced">Dengeli (Port 5353)</td>
-          <td><code>OpenDNS 208.67.222.222:5353</code></td>
-          <td>53. UDP DNS portunu yönlendiren ISS'ler için Akıllı Dengeli motorunu alternatif <strong>5353</strong> portuyla eşleştirir.</td>
-        </tr>
-        <tr>
-          <td><strong>Kademe 5: Tam Güç (Katı ISS + 5353 DNS)</strong></td>
-          <td class="impact-strong">Tam Güç (Katı ISS)</td>
-          <td><code>AdGuard 94.140.14.140:5353</code></td>
-          <td><code>SeqNum - 10000</code> <code>DynamicFakeTls</code> sahte paketi + 3'lü Dinamik ters TLS parçalama + eşit uzunluklu HTTP <code>Host</code> dönüşümü uygular.</td>
-        </tr>
-        <tr>
-          <td><strong>Kademe 6: Maksimum Kalkan (Tam Güç + Şifreli DoH)</strong></td>
-          <td class="impact-strong">Maksimum Kalkan (DoH)</td>
-          <td><code>DoH HTTPS (1.1.1.1 + Oto-Yedek)</code> + QUIC→TCP</td>
-          <td>En sert ISS filtreleri için Tam Güç motorunu <strong>Çoklu Yedekli Sıcak DoH Proxy</strong> ile birleştirir.</td>
-        </tr>
-      </tbody>
-    </table>
+    <!-- Tabbed Technical Explorer -->
+    <section class="block" id="detaylar">
+      <div class="section-eyebrow">Detaylı Yapı</div>
+      <h2 class="section-title">Sihirbaz, profiller ve kısayollar.</h2>
+      <p class="section-lead">
+        Uygulama içindeki gerçek adlarla birebir uyumlu çalışma modları ve kontrol seçenekleri.
+      </p>
 
-    <h2 class="section-title">v1.5.0 Öne Çıkan Özellikler</h2>
-    <div class="grid">
-      <div class="card">
-        <h3>🎭 Dinamik Gerçekçi Sahte TLS (<code>DynamicFakeTls</code>)</h3>
-        <p>8 meşru alan adı ve benzersiz 32 baytlık <code>ClientHello Random</code> ile önceden hazırlanan TLS 1.2 havuzundan zero-allocation <code>xorshift32</code> ile seçim yapar.</p>
+      <div class="tab-bar" role="tablist">
+        <button class="tab-btn active" type="button" onclick="switchTab('tab-wizard', this)">6 Kademeli Sihirbaz</button>
+        <button class="tab-btn" type="button" onclick="switchTab('tab-profiles', this)">5 Çalışma Profili</button>
+        <button class="tab-btn" type="button" onclick="switchTab('tab-shortcuts', this)">Kısayollar &amp; Tepsi</button>
       </div>
-      <div class="card">
-        <h3>🛡️ Banka, e-Devlet &amp; Anti-Cheat Whitelist</h3>
-        <p><code>lists\exclude_whitelist.txt</code> (e-Devlet, 11 banka, Riot, EasyAC, BattlEye, Steam, Epic) tüm 5 modda dokunulmadan geçer; 3. Sekme'den düzenlenebilir.</p>
+
+      <div class="tab-panel active" id="tab-wizard">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Kademe</th>
+                <th>Hız Etkisi</th>
+                <th>DNS / DoH</th>
+                <th>Açıklama</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Kademe 1: Seçili Siteler (Liste Modu)</strong></td>
+                <td class="badge-zero">%0 Hız Etkisi (En Hafif)</td>
+                <td>Temiz DNS + QUIC→TCP</td>
+                <td>Yalnızca <code>lists/roblox_discord_only.txt</code> alan adlarına dokunur.</td>
+              </tr>
+              <tr>
+                <td><strong>Kademe 2: Hafif &amp; Hızlı (%0 Kayıp)</strong></td>
+                <td class="badge-zero">%0 Hız Etkisi (Çok Hafif)</td>
+                <td>Temiz DNS + QUIC→TCP</td>
+                <td>Sahte paket olmadan Dinamik Mid-SNI ters parçalama + pasif DPI engelleme.</td>
+              </tr>
+              <tr>
+                <td><strong>Kademe 3: Akıllı Dengeli (Önerilen)</strong></td>
+                <td class="badge-bal">Sıfır Takılma (Dengeli)</td>
+                <td>Temiz DNS + QUIC→TCP</td>
+                <td>Dinamik Auto-TTL + Dinamik Sahte TLS + Mid-SNI ters parçalama.</td>
+              </tr>
+              <tr>
+                <td><strong>Kademe 4: Akıllı Dengeli + Alternatif DNS (5353)</strong></td>
+                <td class="badge-bal">Dengeli (Port 5353)</td>
+                <td><code>OpenDNS :5353</code></td>
+                <td>UDP 53 yönlendiren ISS'ler için Akıllı Dengeli motoru + 5353 DNS portu.</td>
+              </tr>
+              <tr>
+                <td><strong>Kademe 5: Tam Güç (Katı ISS + 5353 DNS)</strong></td>
+                <td class="badge-str">Tam Güç (Katı ISS)</td>
+                <td><code>AdGuard :5353</code></td>
+                <td>BadSeq Dinamik Sahte TLS + 3'lü ters TLS parçalama + HTTP Host dönüşümü.</td>
+              </tr>
+              <tr>
+                <td><strong>Kademe 6: Maksimum Kalkan (Tam Güç + Şifreli DoH)</strong></td>
+                <td class="badge-str">Maksimum Kalkan (DoH)</td>
+                <td><code>DoH HTTPS (1.1.1.1)</code></td>
+                <td>En katı filtreler için Tam Güç + 5'li yedekli şifreli DoH Proxy + IPv6 koruması.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
       </div>
-      <div class="card">
-        <h3>🎙️ Discord Ses 2x Çoklu UDP Desync</h3>
-        <p>74 baytlık Discord IP Discovery paketlerinden önce <code>TTL=3</code> ve <code>TTL=4</code> iki adet kısa ömürlü sahte UDP paketi göndererek <code>RTC</code> bağlantısını stabilize eder.</p>
+
+      <div class="tab-panel" id="tab-profiles">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Profil Adı</th>
+                <th>Çalışma Mantığı</th>
+                <th>Ne Zaman Seçilir?</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Akıllı Dengeli (Önerilen)</strong></td>
+                <td>Dinamik Auto-TTL + Dinamik Sahte TLS + Mid-SNI ters parçalama</td>
+                <td>Çoğu ISS'de (Türk Telekom, TürkNet, Kablonet) günlük takılmasız kullanım</td>
+              </tr>
+              <tr>
+                <td><strong>Hafif &amp; Hızlı (%0 Kayıp)</strong></td>
+                <td>Sahte paketsiz Dinamik Mid-SNI ters parçalama + pasif DPI engelleme</td>
+                <td>Hafif engellerde ping ve indirme hızını hiç etkilememek için</td>
+              </tr>
+              <tr>
+                <td><strong>Klasik Uyumluluk</strong></td>
+                <td>Sabit TTL=5 geçerli checksum'lı Dinamik Sahte TLS + Mid-SNI</td>
+                <td>Eski modemler veya özel ağ kartları</td>
+              </tr>
+              <tr>
+                <td><strong>Seçili Siteler (Liste Modu)</strong></td>
+                <td>Yalnızca <code>lists/roblox_discord_only.txt</code> listesinde aktif olur</td>
+                <td>Diğer hiçbir siteye dokunulmaması istendiğinde</td>
+              </tr>
+              <tr>
+                <td><strong>Tam Güç (Katı ISS)</strong></td>
+                <td>BadSeq + 3'lü ters TLS parçalama + eşit uzunluklu HTTP Host değişimi</td>
+                <td>Superonline gibi katı DPI uygulayan hatlar</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
       </div>
-      <div class="card">
-        <h3>📉 Canlı Paket Kaybı &amp; TCP Tekrar Sayacı</h3>
-        <p>CDN ping kartında anlık paket kaybı (<code>% Loss</code>) ve 80/443 giden TCP yeniden iletim sayacını (<code>TcpRetransmissions</code>) sıfır bellek tahsisiyle gösterir.</p>
+
+      <div class="tab-panel" id="tab-shortcuts">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Kısayol / Düğme</th>
+                <th>İşlev</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>Ctrl + Shift + D</code></td>
+                <td>Uygulama arka plandayken bile DPI motorunu anında açar veya kapatır.</td>
+              </tr>
+              <tr>
+                <td><code>Ctrl + Shift + O</code></td>
+                <td>Oyun içi tıklama geçiren şeffaf mini ping/bölge çubuğunu açar veya kapatır.</td>
+              </tr>
+              <tr>
+                <td><code>Basit</code> / <code>Gelişmiş</code></td>
+                <td>Sade mini kontrol paneli ile 4 sekmeli tam arayüz arasında geçiş yapar.</td>
+              </tr>
+              <tr>
+                <td><code>Arka Plan</code> / <code>Tepsi</code></td>
+                <td>Uygulamayı motor çalışır hâlde Sistem Tepsisine küçültür.</td>
+              </tr>
+              <tr>
+                <td>Pencere <code>X</code> Düğmesi</td>
+                <td>Motoru güvenli biçimde durdurur ve uygulamadan tamamen çıkar.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
       </div>
-      <div class="card">
-        <h3>◱ Kompakt ↔ Gelişmiş Görünüm</h3>
-        <p>Üst başlıktaki <code>◱ Basit</code> (<code>◱ Basit Görünüm</code>) düğmesiyle <code>460x325</code> sade kontrol paneline geçin; istediğiniz an <code>◰ Gelişmiş</code> ile tam görünüme dönün.</p>
+    </section>
+
+    <!-- Quick Start + SHA-256 -->
+    <section class="block" id="kurulum">
+      <div class="section-eyebrow">Kurulum ve Doğrulama</div>
+      <h2 class="section-title">3 adımda çalışır.</h2>
+      <p class="section-lead">
+        Kurulum sihirbazı veya harici bağımlılık yok; arşivden çıkarıp çalıştırmanız yeterli.
+      </p>
+
+      <div class="steps-grid">
+        <div class="step-card">
+          <div class="step-num">ADIM 01</div>
+          <h3>Arşivi Çıkarın</h3>
+          <p><code>RobloxDPI-Turbo-v1.5.0-win64.zip</code> dosyasını indirip bilgisayarınızda yeni bir klasöre çıkarın.</p>
+        </div>
+        <div class="step-card">
+          <div class="step-num">ADIM 02</div>
+          <h3>VeloDPI'yı Açın</h3>
+          <p><code>RobloxDPITurbo.exe</code> dosyasına çift tıklayın ve UAC yönetici iznini onaylayın.</p>
+        </div>
+        <div class="step-card">
+          <div class="step-num">ADIM 03</div>
+          <h3>En Hafif Ayarı Bulun</h3>
+          <p>Üst çubuktaki <code>En Hafif Ayar</code> düğmesine tıklayın; en hızlı çalışan ayar otomatik uygulanır.</p>
+        </div>
       </div>
-      <div class="card">
-        <h3>🪟 Oyun İçi Mini Çubuk (<code>Ctrl+Shift+O</code>) &amp; Ses</h3>
-        <p>Tıklama geçiren şeffaf sağ üst bilgi kapsülü oyun odağını çalmadan ping/bölge gösterir; isteğe bağlı sesli bildirim kısayol ve yükseltmelerde uyarır.</p>
+
+      <div class="verify-bar">
+        <div class="verify-meta">
+          <div class="verify-label">RobloxDPITurbo.exe (v1.5.0 • 306.688 bayt) — SHA-256 Bütünlük Özeti</div>
+          <div class="verify-hash" id="sha-val">0DBCDF6A79A18FE0F8FA81052F7AB75D0781F99F6071AEA8AFD8EA3768DF2419</div>
+        </div>
+        <button class="copy-btn" type="button" onclick="copyHash(this)">SHA-256 Kopyala</button>
       </div>
-      <div class="card">
-        <h3>🤫 Tam Sessiz Oyun Modu</h3>
-        <p>Roblox tam ekran veya ön planda aktifken arka plan CDN ping taramalarını ve grafik çizim yükünü sıfırlayarak mikro takılmaları engeller.</p>
+    </section>
+
+    <!-- FAQ -->
+    <section class="block" id="sss">
+      <div class="section-eyebrow">Sık Sorulan Sorular</div>
+      <h2 class="section-title">Merak edilenler.</h2>
+      <p class="section-lead">Güvenlik, uyumluluk ve günlük kullanım hakkında kısa yanıtlar.</p>
+
+      <div class="faq-grid">
+        <details>
+          <summary>Pencereyi X ile kapatırsam arka planda çalışmaya devam eder mi?</summary>
+          <p>Hayır. Pencerenin <code>X</code> düğmesi motoru güvenli biçimde durdurur ve uygulamadan tamamen çıkar. Arka planda çalışmaya devam etmesi için üst çubuktaki <code>Arka Plan</code> (Basit görünümde <code>Tepsi</code>) düğmesini kullanın.</p>
+        </details>
+        <details>
+          <summary>Antivirüs neden WinDivert uyarısı verebiliyor?</summary>
+          <p><code>WinDivert.dll</code> ve <code>WinDivert64.sys</code> açık kaynaklı ağ paket sürücüleridir. VeloDPI antivirüs ayarlarınıza sessizce dokunmaz; yanlış alarm durumunda <strong>3. Ayarlar ve Siteler</strong> sekmesindeki <strong>Antivirüs İstisna Rehberi</strong> ile resmi Windows Güvenliği ekranından klasörü dışlamalara ekleyebilirsiniz.</p>
+        </details>
+        <details>
+          <summary>Banka, e-Devlet veya Valorant / Steam gibi oyunları etkiler mi?</summary>
+          <p>Hayır. <code>lists/exclude_whitelist.txt</code> listesi 5 profilin tamamında varsayılan olarak etkindir ve banka, <code>turkiye.gov.tr</code> ile anti-cheat/oyun başlatıcı trafiğini dokunmadan geçirir.</p>
+        </details>
+        <details>
+          <summary>Başka bir DPI aracı veya Cloudflare WARP ile aynı anda çalışır mı?</summary>
+          <p>Hayır. Birden fazla WinDivert sürücüsü veya VPN/WARP çakışmaya yol açar. VeloDPI açılışta eski <code>GoodbyeDPI</code> süreç/servislerini temizler; <strong>4. Otomatik Kurulum ve Test</strong> sekmesindeki <strong>Bağlantı Kontrolü</strong> olası çakışmaları raporlar.</p>
+        </details>
       </div>
-      <div class="card">
-        <h3>🧠 Ağ Hafızası, Sıcak DoH &amp; Oto-Yükseltme</h3>
-        <p>Anonim 12 haneli ağ/ISS parmak iziyle profil hatırlar, <code>doh_cache.txt</code> ile DoH önbelleğini korur ve erişim düşerse <code>[OTO-YÜKSELTME]</code> uygular.</p>
-      </div>
-      <div class="card">
-        <h3>📜 Son 10 Sunucu Geçmişi &amp; Sağlık Kontrolü</h3>
-        <p>4. Sekme'deki <code>📜 Sunucu Geçmişi</code> son 10 benzersiz Roblox UDMUX sunucusunu listeler; başlangıç sağlık kontrolü çakışan eski süreçleri temizler.</p>
-      </div>
-      <div class="card">
-        <h3>🎲 Dinamik Mid-SNI &amp; 5'li DoH Yedekleme</h3>
-        <p>SNI orta noktasını <code>±2</code> bayt kaydırarak parmak izini bozar; DNS önyüklemesi gerektirmeyen IP tabanlı Cloudflare, AdGuard, Google ve OpenDNS DoH arasında otomatik geçiş yapar.</p>
-      </div>
-      <div class="card">
-        <h3>🎮 Gelişmiş Oyun Modu v2 &amp; Tepsi</h3>
-        <p>Roblox, Studio ve Discord süreçlerini izleyerek motoru otomatik başlatır; tepsi menüsünden canlı CDN Ping, sunucu bilgisi ve hızlı yeniden başlatma sunar.</p>
-      </div>
-      <div class="card">
-        <h3>🌍 Bölge Ping, 1-Click Tanı &amp; Taşınabilirlik</h3>
-        <p>İstanbul CDN, Frankfurt, Amsterdam, Londra ve Discord ping/jitter ölçer; WinDivert/çakışma tanısı ile taşınabilir <code>settings.json</code> sunar.</p>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container footer-inner">
+      <div>VeloDPI v1.5.0 • Açık kaynak WinDivert 2.2 x64 altyapısı</div>
+      <div class="footer-links">
+        <a href="https://github.com/SandL0J/RobloxDPI-Turbo/releases/tag/v1.5.0">v1.5.0 Sürümü</a>
+        <a href="https://github.com/SandL0J/RobloxDPI-Turbo/releases">Tüm Sürümler</a>
+        <a href="https://github.com/SandL0J/RobloxDPI-Turbo">GitHub Deposu</a>
       </div>
     </div>
+  </footer>
 
-    <h2 class="section-title">3 Adımda Başla</h2>
-    <div class="steps">
-      <div class="card">
-        <div class="step-num">1</div>
-        <h3>İndir ve Klasöre Çıkar</h3>
-        <p>Yukarıdaki <strong>Hemen İndir</strong> düğmesinden <code>RobloxDPI-Turbo-v1.5.0-win64.zip</code> arşivini indirip yeni bir klasöre çıkarın.</p>
-      </div>
-      <div class="card">
-        <div class="step-num">2</div>
-        <h3>Uygulamayı Aç</h3>
-        <p><code>RobloxDPITurbo.exe</code> dosyasına çift tıklayın ve açılan UAC yönetici izni onayını verin (başlık: <strong>VeloDPI v1.5.0</strong>).</p>
-      </div>
-      <div class="card">
-        <div class="step-num">3</div>
-        <h3>En Hafif Ayarı Bul &amp; Oyna</h3>
-        <p>Üst çubuktaki <code>✨ En Hafif Ayar</code> düğmesine tıklayın; sihirbaz <code>%0 Hız Etkisi</code> önceliğiyle en hızlı çalışan ayarı bulup ağ profilinize kaydeder.</p>
-      </div>
-    </div>
+  <script>
+    var profileData = {
+      balanced: {
+        name: "Akıllı Dengeli (Önerilen)",
+        mode: "Auto-TTL + SNI",
+        impact: "Sıfır Takılma (Dengeli)",
+        dns: "Cloudflare 1.1.1.1",
+        ping: "8 ms"
+      },
+      light: {
+        name: "Hafif & Hızlı (%0 Kayıp)",
+        mode: "Saf Mid-SNI",
+        impact: "%0 Hız Etkisi (Çok Hafif)",
+        dns: "Cloudflare 1.1.1.1",
+        ping: "7 ms"
+      },
+      list: {
+        name: "Seçili Siteler (Liste Modu)",
+        mode: "Sadece Liste",
+        impact: "%0 Hız Etkisi (En Hafif)",
+        dns: "Cloudflare 1.1.1.1",
+        ping: "7 ms"
+      },
+      classic: {
+        name: "Klasik Uyumluluk",
+        mode: "Sabit TTL=5",
+        impact: "Geniş Modem Uyumu",
+        dns: "Quad9 9.9.9.9",
+        ping: "11 ms"
+      },
+      strong: {
+        name: "Tam Güç (Katı ISS)",
+        mode: "BadSeq + 3'lü SNI",
+        impact: "Katı ISS / Superonline",
+        dns: "DoH HTTPS (1.1.1.1)",
+        ping: "12 ms"
+      }
+    };
 
-    <h2 class="section-title">5 Çalışma Profili</h2>
-    <table>
-      <thead>
-        <tr>
-          <th>Profil</th>
-          <th>Teknik Davranış</th>
-          <th>Kullanım Önerisi</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr>
-          <td><strong>Akıllı Dengeli (Önerilen)</strong></td>
-          <td>Dinamik Auto-TTL + <code>DynamicFakeTls</code> sahte paketi (geçerli checksum) + Dinamik Mid-SNI ters parçalama (whitelist hariç)</td>
-          <td>Çoğu internette sorunsuz, takılmasız günlük kullanım için</td>
-        </tr>
-        <tr>
-          <td><strong>Hafif &amp; Hızlı (%0 Kayıp)</strong></td>
-          <td>Sahte paket olmadan yalnızca Dinamik Mid-SNI / ters parçalama + pasif DPI engelleme (whitelist hariç)</td>
-          <td>Hafif engellerde ping ve hızı %0 etkileyerek maksimum hız için</td>
-        </tr>
-        <tr>
-          <td><strong>Klasik Uyumluluk</strong></td>
-          <td>Sabit TTL=5 geçerli checksum'lı <code>DynamicFakeTls</code> sahte paketi + Dinamik Mid-SNI ters parçalama</td>
-          <td>Eski modemler ve özel ağ kartları için standart uyumluluk</td>
-        </tr>
-        <tr>
-          <td><strong>Seçili Siteler (Liste Modu)</strong></td>
-          <td>Yalnızca <code>lists/roblox_discord_only.txt</code> alan adlarında devreye girer (<code>lists/exclude_whitelist.txt</code> korunur)</td>
-          <td>Yalnızca özel listenizdeki sitelerde çalışıp diğer sitelere dokunulmaması istendiğinde</td>
-        </tr>
-        <tr>
-          <td><strong>Tam Güç (Katı ISS)</strong></td>
-          <td><code>BadSeq</code> (<code>SeqNum - 10000</code>) <code>DynamicFakeTls</code> sahte paketi + 3'lü Dinamik ters TLS parçalama + eşit uzunluklu HTTP <code>Host</code> değişimi</td>
-          <td>Superonline gibi sıkı engelleme yapan katı ISS hatları için</td>
-        </tr>
-      </tbody>
-    </table>
+    function updatePreviewProfile() {
+      var val = document.getElementById("preview-profile").value;
+      var p = profileData[val] || profileData.balanced;
+      document.getElementById("m-mode").textContent = p.mode;
+      document.getElementById("m-impact").textContent = p.impact;
+      document.getElementById("m-dns").textContent = p.dns;
+      document.getElementById("m-ping").textContent = p.ping;
+      document.getElementById("log-prof").textContent = p.name;
+    }
 
-    <footer>
-      VeloDPI v1.5.0 (RobloxDPI-Turbo) • Açık kaynak WinDivert 2.2 altyapısı kullanır • <a href="https://github.com/SandL0J/RobloxDPI-Turbo/releases/tag/v1.5.0">v1.5.0 Sürümü</a> • <a href="https://github.com/SandL0J/RobloxDPI-Turbo/releases/latest">Son Sürüm</a> • <a href="https://github.com/SandL0J/RobloxDPI-Turbo">Kaynak Kod (GitHub)</a> • <a href="https://sandl0j.github.io/RobloxDPI-Turbo/">Proje Sayfası</a>
-    </footer>
-  </div>
+    function setPreviewMode(compact) {
+      var win = document.getElementById("app-preview");
+      var bFull = document.getElementById("btn-view-full");
+      var bSimple = document.getElementById("btn-view-simple");
+      if (compact) {
+        win.classList.add("compact-mode");
+        bSimple.classList.add("active");
+        bFull.classList.remove("active");
+      } else {
+        win.classList.remove("compact-mode");
+        bFull.classList.add("active");
+        bSimple.classList.remove("active");
+      }
+    }
+
+    function switchTab(id, btn) {
+      var panels = document.querySelectorAll(".tab-panel");
+      for (var i = 0; i < panels.length; i++) panels[i].classList.remove("active");
+      var btns = document.querySelectorAll(".tab-btn");
+      for (var j = 0; j < btns.length; j++) btns[j].classList.remove("active");
+      document.getElementById(id).classList.add("active");
+      btn.classList.add("active");
+    }
+
+    function copyHash(btn) {
+      var hash = document.getElementById("sha-val").textContent.trim();
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(hash).then(function () {
+          btn.textContent = "Kopyalandı";
+          setTimeout(function () { btn.textContent = "SHA-256 Kopyala"; }, 1800);
+        });
+      }
+    }
+  </script>
 </body>
 </html>
