@@ -6,7 +6,9 @@ using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Globalization;
 using System.IO;
+using System.Media;
 using System.Net;
+using System.Net.NetworkInformation;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -40,16 +42,21 @@ namespace RobloxDPITurbo
         private const string AppVersion = NetworkTools.CurrentVersion;
         private const string SettingsRegPath = @"Software\RobloxDPITurbo";
         private const string SettingsFileName = "settings.json";
+        private const string DohCacheFileName = "doh_cache.txt";
         private const string RelativeBlacklistDisplay = @"lists\roblox_discord_only.txt";
-        private const string RelativeTurkeyListDisplay = @"lists\turkiye_genel_blacklist.txt";
+        private const string RelativeWhitelistDisplay = @"lists\exclude_whitelist.txt";
         private const int MaxLogLines = 600;
         private const int LogTrimLines = 150;
+        private const int MaxNetworkProfiles = 12;
+        private const int MaxServerHistoryEntries = 10;
 
-        // Global Hotkey: Ctrl + Shift + D
+        // Global Hotkeys: Ctrl + Shift + D (Engine) & Ctrl + Shift + O (Mini Overlay)
         private const int HotkeyId = 0x5244;
+        private const int HotkeyOverlayId = 0x5245;
         private const uint ModControl = 0x0002;
         private const uint ModShift = 0x0004;
         private const uint VkD = 0x44;
+        private const uint VkO = 0x4F;
         private const int WmHotkey = 0x0312;
 
         private static readonly string[] DefaultRobloxDomains = new string[]
@@ -151,33 +158,54 @@ namespace RobloxDPITurbo
         [DllImport("user32.dll", SetLastError = true)]
         private static extern bool UnregisterHotKey(IntPtr hWnd, int id);
 
+        [DllImport("user32.dll")]
+        private static extern IntPtr GetForegroundWindow();
+
+        [DllImport("user32.dll", SetLastError = true)]
+        private static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint lpdwProcessId);
+
+        [DllImport("user32.dll", SetLastError = true)]
+        private static extern bool ChangeWindowMessageFilterEx(IntPtr hWnd, uint msg, uint action, IntPtr changeFilterStruct);
+
+        private static readonly Regex UsersPathRegex = new Regex(@"[A-Za-z]:\\Users\\[^\\\r\n\s]+", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+        private static readonly Regex OneDrivePathRegex = new Regex(@"\\OneDrive[^\\\r\n\s]*", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+        private static readonly Regex BaseDirRegex = BuildBaseDirRegex();
+
         private float _dpiScale = 1.0f;
 
         private readonly bool _isAutoStart;
         private readonly DpiEngine _engine;
         private readonly ConcurrentQueue<string> _logQueue;
         private readonly ToolTip _toolTip;
+        private readonly Dictionary<Control, string> _lastToolTips = new Dictionary<Control, string>();
         private readonly string _blacklistPath;
+        private readonly string _whitelistPath;
         private readonly string _turkeyBlacklistPath;
         private readonly string _settingsJsonPath;
+        private readonly string _dohCachePath;
 
         private Icon _appIcon;
         private Icon _trayStatusIcon;
         private int _lastTrayIconState = -1;
         private Bitmap _headerLogo;
+        private Bitmap _compactLogo;
         private System.Windows.Forms.Timer _uiTimer;
         private System.Windows.Forms.Timer _pingTimer;
         private System.Windows.Forms.Timer _gameDetectTimer;
         private NotifyIcon _notifyIcon;
         private ContextMenuStrip _trayMenu;
+        private ToolStripMenuItem _trayPingInfoItem;
+        private ToolStripMenuItem _trayServerInfoItem;
         private ToolStripMenuItem _trayToggleItem;
+        private ToolStripMenuItem _trayRestartItem;
         private ToolStripMenuItem _trayWizardItem;
+        private ToolStripMenuItem _trayOverlayItem;
         private ToolStripMenuItem _trayProfileMenu;
         private ToolStripMenuItem _trayDnsMenu;
         private ToolStripMenuItem _trayUpdateItem;
+        private MiniOverlayForm _miniOverlay;
 
         private bool _isInitializing;
-        private bool _forceExit;
         private bool _trayTipShown;
         private bool _benchmarkRunning;
         private bool _autoTuneRunning;
@@ -188,28 +216,71 @@ namespace RobloxDPITurbo
         private bool _updateCheckRunning;
         private bool _visualRunning;
         private bool _hotkeyRegistered;
+        private bool _overlayHotkeyRegistered;
+        private bool _networkEventsSubscribed;
+        private bool _startedByGameMode;
+        private bool _dohUsedInSession;
+        private bool _editingWhitelist;
+        private bool _isCompactMode;
+        private bool _pendingCompactMode;
+        private int _gameAbsentTicks;
         private int _lastHotkeyTick;
+        private int _lastOverlayHotkeyTick;
+        private int _silentUiSkipCounter;
+        private int _reconnectProbeToken;
         private DateTime _gameAutoStartCooldownUtc = DateTime.MinValue;
+        private DateTime _lastAutoHealUtc = DateTime.MinValue;
         private int _pingInFlight;
         private int _serverProbeInFlight;
         private int _activeTabIndex;
+        private Size _fullMinSize;
+        private Size _savedFullSize;
 
-        // Throughput & Live Roblox Server State
+        // Throughput, Network Memory & Live Roblox Server State
         private DateTime _prevSnapshotUtc = DateTime.MinValue;
         private long _prevTotalBytes;
         private long _prevTotalPackets;
+        private double _lastCdnLossPercent;
+        private long _lastTcpRetransmissions;
         private string _lastThroughputText = "0.0 KB/s • 0 pkt/s";
+        private string _lastPingDisplayText = "Ölçülüyor...";
+        private string _lastWarnedRobloxServerIp;
         private string _customDnsSpec = string.Empty;
+        private string _currentNetFingerprint = "DEFAULT";
         private RobloxServerInfo _lastRobloxServerInfo;
         private List<DiagnosticCheckRow> _lastDiagRows;
         private List<RegionPingRow> _lastRegionRows;
         private List<StrategyTestRow> _lastStrategyRows;
+        private readonly Dictionary<string, NetworkProfileEntry> _networkProfiles = new Dictionary<string, NetworkProfileEntry>(StringComparer.OrdinalIgnoreCase);
+        private readonly List<RobloxServerHistoryEntry> _serverHistory = new List<RobloxServerHistoryEntry>();
+
+        // Layout Containers & Compact View Controls
+        private Panel _rootContainer;
+        private CardPanel _headerCard;
+        private Panel _headerSpacer;
+        private TableLayoutPanel _telemetryStrip;
+        private Panel _telemetrySpacer;
+        private Panel _tabsRoot;
+        private Panel _compactPanel;
+        private Label _lblCompactTitle;
+        private Panel _compactBadgePanel;
+        private Label _lblCompactStatus;
+        private Button _btnCompactAdvanced;
+        private Button _btnCompactExit;
+        private Button _btnCompactStartStop;
+        private Button _btnCompactWizard;
+        private Label _lblCompactProfileDns;
+        private Label _lblCompactMetrics;
+        private Label _lblCompactRegion;
+        private Label _lblCompactHint;
 
         // Header Controls
         private Label _lblStatusBadge;
         private Panel _statusBadgePanel;
+        private Button _btnCompactToggle;
         private Button _btnQuickWizard;
         private Button _btnStartStop;
+        private Button _btnExitApp;
         private ComboBox _cboProfile;
         private ComboBox _cboDns;
         private Button _btnCustomDns;
@@ -228,6 +299,8 @@ namespace RobloxDPITurbo
         private Label _lblDnsSub;
         private Label _lblSniValue;
         private Label _lblSniSub;
+        private MiniSparklineControl _sparkPing;
+        private MiniSparklineControl _sparkFlow;
 
         // Tab Header & Content Panels
         private Button _btnTabLog;
@@ -252,15 +325,26 @@ namespace RobloxDPITurbo
 
         // Tab 3: Domain List & Settings
         private CheckBox _chkAutoStart;
-        private CheckBox _chkMinimizeToTray;
-        private CheckBox _chkBlockIpv6Dns;
-        private CheckBox _chkDiscordRtcFix;
         private CheckBox _chkBlockQuic;
+        private CheckBox _chkAutoHeal;
         private CheckBox _chkGameMode;
+        private CheckBox _chkGameModeAutoStop;
+        private CheckBox _chkEnableWhitelist;
+        private CheckBox _chkMiniOverlay;
+        private CheckBox _chkSoundFeedback;
         private Button _btnLatencyTweaks;
         private Button _btnDefenderGuide;
         private Button _btnExportProfile;
         private Button _btnImportProfile;
+        private Button _btnEditBlacklist;
+        private Button _btnEditWhitelist;
+        private Label _lblPresets;
+        private Label _lblPresetHint;
+        private Label _lblWhitelistInfo;
+        private TextBox _txtQuickAddDomain;
+        private Button _btnQuickAddDomain;
+        private TextBox _txtSearchDomain;
+        private Label _lblSearchMatch;
         private TextBox _txtDomainList;
         private Label _lblDomainCount;
         private Button _btnSaveList;
@@ -275,6 +359,7 @@ namespace RobloxDPITurbo
         private Button _btnRunDiagnostics;
         private Button _btnRunRegionPing;
         private Button _btnStrategyFinder;
+        private Button _btnServerHistory;
         private Button _btnExportReport;
         private Button _btnCheckUpdate;
         private CheckBox _chkStopOnFirstPass;
@@ -293,8 +378,11 @@ namespace RobloxDPITurbo
             _logQueue = new ConcurrentQueue<string>();
             _toolTip = new ToolTip();
             _blacklistPath = ResolveListPath("roblox_discord_only.txt");
+            _whitelistPath = ResolveListPath("exclude_whitelist.txt");
             _turkeyBlacklistPath = ResolveListPath("turkiye_genel_blacklist.txt");
             _settingsJsonPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, SettingsFileName);
+            _dohCachePath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, DohCacheFileName);
+            _currentNetFingerprint = SafeGetNetworkFingerprint();
 
             InitializeWindow();
             BuildLayout();
@@ -304,12 +392,24 @@ namespace RobloxDPITurbo
             RebuildTrayDnsSubmenu();
             SyncTraySelectionMenus();
             RefreshLatencyTweaksButton();
+            UpdateEditorModeButtons();
             LoadDomainList(false);
 
             _lblSniSub.Text = "Profil: " + GetSelectedModeShortLabel();
-            _lblPingSub.Text = "DNS: " + GetSelectedDnsDisplayShort();
+            UpdateProfileTooltip();
+            _lblPingSub.Text = string.Format(
+                "DNS: {0} • Kayıp: %{1:0.0} • Tekrar: {2}",
+                GetSelectedDnsDisplayShort(),
+                _lastCdnLossPercent,
+                _lastTcpRetransmissions);
+            SyncCompactViewLabels();
 
             _isInitializing = false;
+
+            if (_pendingCompactMode)
+            {
+                ApplyCompactMode(true);
+            }
 
             if (_isAutoStart)
             {
@@ -337,6 +437,16 @@ namespace RobloxDPITurbo
             base.OnHandleCreated(e);
             ApplyDarkTitleBar(this.Handle);
             RegisterGlobalHotkey();
+            if (Program.ShowExistingInstanceMsg != 0)
+            {
+                try
+                {
+                    ChangeWindowMessageFilterEx(this.Handle, Program.ShowExistingInstanceMsg, 1, IntPtr.Zero);
+                }
+                catch
+                {
+                }
+            }
         }
 
         private static void ApplyDarkTitleBar(IntPtr handle)
@@ -363,15 +473,34 @@ namespace RobloxDPITurbo
 
         protected override void WndProc(ref Message m)
         {
-            if (m.Msg == WmHotkey && m.WParam.ToInt32() == HotkeyId)
+            if (Program.ShowExistingInstanceMsg != 0 && (uint)m.Msg == Program.ShowExistingInstanceMsg)
             {
-                int nowTick = Environment.TickCount;
-                if (unchecked((uint)(nowTick - _lastHotkeyTick)) >= 400U)
-                {
-                    _lastHotkeyTick = nowTick;
-                    HandleGlobalHotkeyToggle();
-                }
+                ShowFromTray();
                 return;
+            }
+
+            if (m.Msg == WmHotkey)
+            {
+                int hotkeyId = m.WParam.ToInt32();
+                int nowTick = Environment.TickCount;
+                if (hotkeyId == HotkeyId)
+                {
+                    if (unchecked((uint)(nowTick - _lastHotkeyTick)) >= 400U)
+                    {
+                        _lastHotkeyTick = nowTick;
+                        HandleGlobalHotkeyToggle();
+                    }
+                    return;
+                }
+                if (hotkeyId == HotkeyOverlayId)
+                {
+                    if (unchecked((uint)(nowTick - _lastOverlayHotkeyTick)) >= 400U)
+                    {
+                        _lastOverlayHotkeyTick = nowTick;
+                        HandleOverlayHotkeyToggle();
+                    }
+                    return;
+                }
             }
 
             base.WndProc(ref m);
@@ -379,45 +508,96 @@ namespace RobloxDPITurbo
 
         private void RegisterGlobalHotkey()
         {
-            if (_hotkeyRegistered || !this.IsHandleCreated)
+            if (!this.IsHandleCreated)
             {
                 return;
             }
 
-            try
+            if (!_hotkeyRegistered)
             {
-                _hotkeyRegistered = RegisterHotKey(this.Handle, HotkeyId, ModControl | ModShift, VkD);
-                if (!_hotkeyRegistered)
+                try
                 {
-                    QueueLog("[UYARI] Global kısayol (Ctrl+Shift+D) kaydedilemedi (başka uygulama kullanıyor olabilir).");
+                    _hotkeyRegistered = RegisterHotKey(this.Handle, HotkeyId, ModControl | ModShift, VkD);
+                    if (!_hotkeyRegistered)
+                    {
+                        QueueLog("[UYARI] Global kısayol (Ctrl+Shift+D) kaydedilemedi (başka uygulama kullanıyor olabilir).");
+                    }
+                }
+                catch
+                {
+                    _hotkeyRegistered = false;
                 }
             }
-            catch
+
+            if (!_overlayHotkeyRegistered)
             {
-                _hotkeyRegistered = false;
+                try
+                {
+                    _overlayHotkeyRegistered = RegisterHotKey(this.Handle, HotkeyOverlayId, ModControl | ModShift, VkO);
+                    if (!_overlayHotkeyRegistered)
+                    {
+                        QueueLog("[UYARI] Mini çubuk kısayolu (Ctrl+Shift+O) kaydedilemedi (başka uygulama kullanıyor olabilir).");
+                    }
+                }
+                catch
+                {
+                    _overlayHotkeyRegistered = false;
+                }
             }
         }
 
         private void UnregisterGlobalHotkey()
         {
-            if (!_hotkeyRegistered)
+            if (_hotkeyRegistered)
+            {
+                try
+                {
+                    if (this.IsHandleCreated)
+                    {
+                        UnregisterHotKey(this.Handle, HotkeyId);
+                    }
+                }
+                catch
+                {
+                }
+                finally
+                {
+                    _hotkeyRegistered = false;
+                }
+            }
+
+            if (_overlayHotkeyRegistered)
+            {
+                try
+                {
+                    if (this.IsHandleCreated)
+                    {
+                        UnregisterHotKey(this.Handle, HotkeyOverlayId);
+                    }
+                }
+                catch
+                {
+                }
+                finally
+                {
+                    _overlayHotkeyRegistered = false;
+                }
+            }
+        }
+
+        private void PlayFeedbackSound()
+        {
+            if (_chkSoundFeedback == null || !_chkSoundFeedback.Checked)
             {
                 return;
             }
 
             try
             {
-                if (this.IsHandleCreated)
-                {
-                    UnregisterHotKey(this.Handle, HotkeyId);
-                }
+                SystemSounds.Asterisk.Play();
             }
             catch
             {
-            }
-            finally
-            {
-                _hotkeyRegistered = false;
             }
         }
 
@@ -426,6 +606,7 @@ namespace RobloxDPITurbo
             bool isMinimizedOrHidden = !this.Visible || this.WindowState == FormWindowState.Minimized;
             QueueLog("[KISAYOL] Ctrl+Shift+D ile motor durumu değiştiriliyor...");
             ToggleEngine(isMinimizedOrHidden);
+            PlayFeedbackSound();
 
             if (isMinimizedOrHidden && _notifyIcon != null)
             {
@@ -434,6 +615,21 @@ namespace RobloxDPITurbo
                     : "DPI Motoru Durduruldu (Ctrl+Shift+D)";
                 _notifyIcon.ShowBalloonTip(2000, "VeloDPI", tipText, ToolTipIcon.Info);
             }
+        }
+
+        private void HandleOverlayHotkeyToggle()
+        {
+            if (_chkMiniOverlay == null)
+            {
+                return;
+            }
+
+            bool nextState = !_chkMiniOverlay.Checked;
+            _chkMiniOverlay.Checked = nextState;
+            PlayFeedbackSound();
+            QueueLog(nextState
+                ? "[KISAYOL] Oyun içi mini bilgi çubuğu açıldı (Ctrl+Shift+O)."
+                : "[KISAYOL] Oyun içi mini bilgi çubuğu kapatıldı (Ctrl+Shift+O).");
         }
 
         private static string ResolveListPath(string fileName)
@@ -470,6 +666,7 @@ namespace RobloxDPITurbo
 
             _appIcon = AppIcon.CreateShieldIcon();
             _headerLogo = AppIcon.CreateShieldBitmap(Dpi(38));
+            _compactLogo = AppIcon.CreateShieldBitmap(Dpi(28));
 
             Rectangle workArea = Screen.PrimaryScreen != null
                 ? Screen.PrimaryScreen.WorkingArea
@@ -480,11 +677,14 @@ namespace RobloxDPITurbo
             int minW = Math.Min(Dpi(940), targetW);
             int minH = Math.Min(Dpi(620), targetH);
 
+            _fullMinSize = new Size(minW, minH);
+            _savedFullSize = new Size(targetW, targetH);
+
             this.Text = "VeloDPI v" + AppVersion + " — Akıllı Engel Aşma & Oyun Ağı Hızlandırıcı";
             this.Icon = _appIcon;
             this.StartPosition = FormStartPosition.CenterScreen;
-            this.MinimumSize = new Size(minW, minH);
-            this.Size = new Size(targetW, targetH);
+            this.MinimumSize = _fullMinSize;
+            this.Size = _savedFullSize;
             this.BackColor = ThemeBg;
             this.ForeColor = ThemeText;
             this.Font = new Font("Segoe UI", 9.5F, FontStyle.Regular);
@@ -495,6 +695,17 @@ namespace RobloxDPITurbo
                 ControlStyles.UserPaint,
                 true);
 
+            this.Resize += delegate(object sender, EventArgs e)
+            {
+                if (!_isInitializing && !_isCompactMode && this.IsHandleCreated && this.WindowState == FormWindowState.Normal)
+                {
+                    if (this.Width >= _fullMinSize.Width && this.Height >= _fullMinSize.Height)
+                    {
+                        _savedFullSize = this.Size;
+                    }
+                }
+            };
+
             _toolTip.BackColor = ThemeSurface;
             _toolTip.ForeColor = ThemeText;
             _toolTip.InitialDelay = 300;
@@ -504,44 +715,375 @@ namespace RobloxDPITurbo
 
         private void BuildLayout()
         {
-            Panel rootContainer = new Panel();
-            rootContainer.Dock = DockStyle.Fill;
-            rootContainer.BackColor = ThemeBg;
-            rootContainer.Padding = new Padding(Dpi(16), Dpi(14), Dpi(16), Dpi(14));
-            this.Controls.Add(rootContainer);
+            _rootContainer = new Panel();
+            _rootContainer.Dock = DockStyle.Fill;
+            _rootContainer.BackColor = ThemeBg;
+            _rootContainer.Padding = new Padding(Dpi(16), Dpi(14), Dpi(16), Dpi(14));
+            this.Controls.Add(_rootContainer);
 
             // 1. Header Card
-            CardPanel headerCard = BuildHeaderCard();
-            headerCard.Dock = DockStyle.Top;
-            headerCard.Height = Dpi(132);
+            _headerCard = BuildHeaderCard();
+            _headerCard.Dock = DockStyle.Top;
+            _headerCard.Height = Dpi(132);
+
+            _headerSpacer = new Panel();
+            _headerSpacer.Dock = DockStyle.Top;
+            _headerSpacer.Height = Dpi(12);
+            _headerSpacer.BackColor = ThemeBg;
+
+            // 2. Telemetry Cards Strip
+            _telemetryStrip = BuildTelemetryStrip();
+            _telemetryStrip.Dock = DockStyle.Top;
+            _telemetryStrip.Height = Dpi(114);
+
+            _telemetrySpacer = new Panel();
+            _telemetrySpacer.Dock = DockStyle.Top;
+            _telemetrySpacer.Height = Dpi(12);
+            _telemetrySpacer.BackColor = ThemeBg;
+
+            // 3. Tabs Section
+            _tabsRoot = BuildTabsSection();
+            _tabsRoot.Dock = DockStyle.Fill;
+
+            // 4. Compact View Panel (hidden until switched to Compact Mode)
+            _compactPanel = BuildCompactPanel();
+            _compactPanel.Dock = DockStyle.Fill;
+            _compactPanel.Visible = false;
+
+            // WinForms Dock order: Fill first, then Bottom->Top in reverse visual order
+            _rootContainer.Controls.Add(_compactPanel);
+            _rootContainer.Controls.Add(_tabsRoot);
+            _rootContainer.Controls.Add(_telemetrySpacer);
+            _rootContainer.Controls.Add(_telemetryStrip);
+            _rootContainer.Controls.Add(_headerSpacer);
+            _rootContainer.Controls.Add(_headerCard);
+
+            ApplyTooltips();
+        }
+
+        private Panel BuildCompactPanel()
+        {
+            Panel panel = new Panel();
+            panel.Width = Dpi(436);
+            panel.Height = Dpi(266);
+            panel.BackColor = ThemeBg;
+
+            Panel topRow = new Panel();
+            topRow.Dock = DockStyle.Top;
+            topRow.Width = panel.Width;
+            topRow.Height = Dpi(42);
+            topRow.BackColor = ThemeBg;
+
+            int cLogoSz = Dpi(28);
+            PictureBox picCompactLogo = new PictureBox();
+            picCompactLogo.Image = _compactLogo != null ? _compactLogo : _headerLogo;
+            picCompactLogo.Size = new Size(cLogoSz, cLogoSz);
+            picCompactLogo.Location = new Point(0, Dpi(6));
+            picCompactLogo.SizeMode = PictureBoxSizeMode.Zoom;
+            picCompactLogo.BackColor = Color.Transparent;
+
+            _lblCompactTitle = new Label();
+            _lblCompactTitle.Text = "VeloDPI v" + AppVersion;
+            _lblCompactTitle.Font = new Font("Segoe UI", 12.0F, FontStyle.Bold);
+            _lblCompactTitle.ForeColor = ThemeText;
+            _lblCompactTitle.AutoSize = true;
+            _lblCompactTitle.Location = new Point(cLogoSz + Dpi(8), Dpi(7));
+            _lblCompactTitle.BackColor = Color.Transparent;
+
+            Font cExitFont = new Font("Segoe UI", 8.25F, FontStyle.Bold);
+            int cExitW = MeasureButtonWidth("Tepsi", cExitFont, 48, 10);
+            _btnCompactExit = new Button();
+            _btnCompactExit.UseMnemonic = false;
+            _btnCompactExit.Text = "Tepsi";
+            _btnCompactExit.Size = new Size(cExitW, Dpi(30));
+            _btnCompactExit.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            _btnCompactExit.Location = new Point(topRow.Width - cExitW, Dpi(5));
+            _btnCompactExit.FlatStyle = FlatStyle.Flat;
+            _btnCompactExit.FlatAppearance.BorderSize = 1;
+            _btnCompactExit.FlatAppearance.BorderColor = ThemeBlue;
+            _btnCompactExit.BackColor = ThemeHover;
+            _btnCompactExit.ForeColor = ThemeText;
+            _btnCompactExit.Font = cExitFont;
+            _btnCompactExit.Cursor = Cursors.Hand;
+
+            Font advFont = new Font("Segoe UI", 8.5F, FontStyle.Bold);
+            int advBtnW = MeasureButtonWidth("◰ Gelişmiş", advFont, 88, 14);
+            _btnCompactAdvanced = new Button();
+            _btnCompactAdvanced.UseMnemonic = false;
+            _btnCompactAdvanced.Text = "◰ Gelişmiş";
+            _btnCompactAdvanced.Size = new Size(advBtnW, Dpi(30));
+            _btnCompactAdvanced.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            _btnCompactAdvanced.Location = new Point(_btnCompactExit.Left - Dpi(5) - advBtnW, Dpi(5));
+            _btnCompactAdvanced.FlatStyle = FlatStyle.Flat;
+            _btnCompactAdvanced.FlatAppearance.BorderSize = 0;
+            _btnCompactAdvanced.BackColor = ThemeHover;
+            _btnCompactAdvanced.ForeColor = ThemeText;
+            _btnCompactAdvanced.Font = advFont;
+            _btnCompactAdvanced.Cursor = Cursors.Hand;
+
+            Font cBadgeFont = new Font("Segoe UI", 8.25F, FontStyle.Bold);
+            int cBadgeW = MeasureButtonWidth("●  AKTİF", cBadgeFont, 80, 12);
+            _compactBadgePanel = new Panel();
+            _compactBadgePanel.Size = new Size(cBadgeW, Dpi(28));
+            _compactBadgePanel.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            _compactBadgePanel.Location = new Point(_btnCompactAdvanced.Left - Dpi(5) - cBadgeW, Dpi(6));
+            _compactBadgePanel.BackColor = ThemeRedBg;
+            _compactBadgePanel.Paint += CompactStatusBadge_Paint;
+
+            _lblCompactStatus = new Label();
+            _lblCompactStatus.Dock = DockStyle.Fill;
+            _lblCompactStatus.Text = "●  KAPALI";
+            _lblCompactStatus.TextAlign = ContentAlignment.MiddleCenter;
+            _lblCompactStatus.Font = cBadgeFont;
+            _lblCompactStatus.ForeColor = ThemeRed;
+            _lblCompactStatus.BackColor = Color.Transparent;
+            _compactBadgePanel.Controls.Add(_lblCompactStatus);
+
+            topRow.Controls.Add(picCompactLogo);
+            topRow.Controls.Add(_lblCompactTitle);
+            topRow.Controls.Add(_compactBadgePanel);
+            topRow.Controls.Add(_btnCompactAdvanced);
+            topRow.Controls.Add(_btnCompactExit);
 
             Panel spacer1 = new Panel();
             spacer1.Dock = DockStyle.Top;
-            spacer1.Height = Dpi(12);
+            spacer1.Height = Dpi(8);
             spacer1.BackColor = ThemeBg;
 
-            // 2. Telemetry Cards Strip
-            TableLayoutPanel telemetryStrip = BuildTelemetryStrip();
-            telemetryStrip.Dock = DockStyle.Top;
-            telemetryStrip.Height = Dpi(98);
+            TableLayoutPanel actionRow = new TableLayoutPanel();
+            actionRow.Dock = DockStyle.Top;
+            actionRow.Width = panel.Width;
+            actionRow.Height = Dpi(48);
+            actionRow.ColumnCount = 2;
+            actionRow.RowCount = 1;
+            actionRow.BackColor = ThemeBg;
+            actionRow.Margin = new Padding(0);
+            actionRow.Padding = new Padding(0);
+            actionRow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 52.0F));
+            actionRow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 48.0F));
+            actionRow.RowStyles.Add(new RowStyle(SizeType.Percent, 100.0F));
+
+            _btnCompactStartStop = new Button();
+            _btnCompactStartStop.Text = "MOTORU BAŞLAT";
+            _btnCompactStartStop.Dock = DockStyle.Fill;
+            _btnCompactStartStop.Margin = new Padding(0, 0, Dpi(5), 0);
+            _btnCompactStartStop.FlatStyle = FlatStyle.Flat;
+            _btnCompactStartStop.FlatAppearance.BorderSize = 0;
+            _btnCompactStartStop.BackColor = ThemeEmerald;
+            _btnCompactStartStop.ForeColor = Color.White;
+            _btnCompactStartStop.Font = new Font("Segoe UI", 9.75F, FontStyle.Bold);
+            _btnCompactStartStop.Cursor = Cursors.Hand;
+
+            _btnCompactWizard = new Button();
+            _btnCompactWizard.Text = "✨ En Hafif Ayarı Bul";
+            _btnCompactWizard.Dock = DockStyle.Fill;
+            _btnCompactWizard.Margin = new Padding(Dpi(5), 0, 0, 0);
+            _btnCompactWizard.FlatStyle = FlatStyle.Flat;
+            _btnCompactWizard.FlatAppearance.BorderSize = 0;
+            _btnCompactWizard.BackColor = ThemeBlue;
+            _btnCompactWizard.ForeColor = Color.White;
+            _btnCompactWizard.Font = new Font("Segoe UI", 8.75F, FontStyle.Bold);
+            _btnCompactWizard.Cursor = Cursors.Hand;
+
+            actionRow.Controls.Add(_btnCompactStartStop, 0, 0);
+            actionRow.Controls.Add(_btnCompactWizard, 1, 0);
 
             Panel spacer2 = new Panel();
             spacer2.Dock = DockStyle.Top;
-            spacer2.Height = Dpi(12);
+            spacer2.Height = Dpi(10);
             spacer2.BackColor = ThemeBg;
 
-            // 3. Tabs Section
-            Panel tabsRoot = BuildTabsSection();
-            tabsRoot.Dock = DockStyle.Fill;
+            CardPanel statusCard = new CardPanel();
+            statusCard.Dock = DockStyle.Fill;
+            statusCard.BackColor = ThemeSurface;
+            statusCard.BorderColor = ThemeBorder;
+            statusCard.AccentTopColor = ThemeBlue;
+            statusCard.Padding = new Padding(Dpi(12), Dpi(12), Dpi(12), Dpi(8));
 
-            // WinForms Dock order: Fill first, then Bottom->Top in reverse visual order
-            rootContainer.Controls.Add(tabsRoot);
-            rootContainer.Controls.Add(spacer2);
-            rootContainer.Controls.Add(telemetryStrip);
-            rootContainer.Controls.Add(spacer1);
-            rootContainer.Controls.Add(headerCard);
+            _lblCompactProfileDns = new Label();
+            _lblCompactProfileDns.Text = "Profil: Auto-TTL  •  DNS: 1.1.1.1";
+            _lblCompactProfileDns.ForeColor = ThemeText;
+            _lblCompactProfileDns.Font = new Font("Segoe UI", 8.75F, FontStyle.Bold);
+            _lblCompactProfileDns.Dock = DockStyle.Top;
+            _lblCompactProfileDns.Height = Dpi(22);
+            _lblCompactProfileDns.AutoEllipsis = true;
+            _lblCompactProfileDns.BackColor = Color.Transparent;
 
-            ApplyTooltips();
+            _lblCompactMetrics = new Label();
+            _lblCompactMetrics.Text = "Ping: Ölçülüyor...  •  Kayıp: %0.0  •  Tekrar: 0";
+            _lblCompactMetrics.ForeColor = ThemeMuted;
+            _lblCompactMetrics.Font = new Font("Segoe UI", 9.0F, FontStyle.Bold);
+            _lblCompactMetrics.Dock = DockStyle.Top;
+            _lblCompactMetrics.Height = Dpi(24);
+            _lblCompactMetrics.AutoEllipsis = true;
+            _lblCompactMetrics.BackColor = Color.Transparent;
+
+            _lblCompactRegion = new Label();
+            _lblCompactRegion.Text = "Oyun Sunucusu: Bekleniyor...";
+            _lblCompactRegion.ForeColor = ThemeMuted;
+            _lblCompactRegion.Font = new Font("Segoe UI", 8.5F, FontStyle.Regular);
+            _lblCompactRegion.Dock = DockStyle.Top;
+            _lblCompactRegion.Height = Dpi(22);
+            _lblCompactRegion.AutoEllipsis = true;
+            _lblCompactRegion.BackColor = Color.Transparent;
+
+            _lblCompactHint = new Label();
+            _lblCompactHint.Text = "Ctrl+Shift+D: Motoru Aç/Kapat  •  Ctrl+Shift+O: Mini Çubuk";
+            _lblCompactHint.ForeColor = ThemeMuted;
+            _lblCompactHint.Font = new Font("Segoe UI", 7.75F, FontStyle.Regular);
+            _lblCompactHint.Dock = DockStyle.Bottom;
+            _lblCompactHint.Height = Dpi(18);
+            _lblCompactHint.AutoEllipsis = true;
+            _lblCompactHint.BackColor = Color.Transparent;
+
+            statusCard.Controls.Add(_lblCompactHint);
+            statusCard.Controls.Add(_lblCompactRegion);
+            statusCard.Controls.Add(_lblCompactMetrics);
+            statusCard.Controls.Add(_lblCompactProfileDns);
+
+            panel.Controls.Add(statusCard);
+            panel.Controls.Add(spacer2);
+            panel.Controls.Add(actionRow);
+            panel.Controls.Add(spacer1);
+            panel.Controls.Add(topRow);
+
+            return panel;
+        }
+
+        public void ApplyCompactMode(bool compact)
+        {
+            if (_rootContainer == null || _compactPanel == null)
+            {
+                return;
+            }
+
+            this.SuspendLayout();
+            _rootContainer.SuspendLayout();
+            try
+            {
+                if (compact)
+                {
+                    if (!_isCompactMode && this.WindowState == FormWindowState.Normal)
+                    {
+                        if (this.Width >= _fullMinSize.Width && this.Height >= _fullMinSize.Height)
+                        {
+                            _savedFullSize = this.Size;
+                        }
+                    }
+
+                    _isCompactMode = true;
+                    if (this.WindowState == FormWindowState.Maximized)
+                    {
+                        this.WindowState = FormWindowState.Normal;
+                    }
+
+                    _headerCard.Visible = false;
+                    _headerSpacer.Visible = false;
+                    _telemetryStrip.Visible = false;
+                    _telemetrySpacer.Visible = false;
+                    _tabsRoot.Visible = false;
+                    _rootContainer.Padding = new Padding(Dpi(12), Dpi(10), Dpi(12), Dpi(10));
+                    _compactPanel.Visible = true;
+                    _compactPanel.BringToFront();
+
+                    Size compactMin = new Size(Dpi(440), Dpi(310));
+                    Size compactTarget = new Size(Dpi(460), Dpi(325));
+                    this.MinimumSize = compactMin;
+                    this.Size = compactTarget;
+                }
+                else
+                {
+                    Size restore = (_savedFullSize.Width >= _fullMinSize.Width && _savedFullSize.Height >= _fullMinSize.Height)
+                        ? _savedFullSize
+                        : new Size(Math.Max(_fullMinSize.Width, Dpi(1080)), Math.Max(_fullMinSize.Height, Dpi(740)));
+
+                    _compactPanel.Visible = false;
+                    _rootContainer.Padding = new Padding(Dpi(16), Dpi(14), Dpi(16), Dpi(14));
+                    _headerCard.Visible = true;
+                    _headerSpacer.Visible = true;
+                    _telemetryStrip.Visible = true;
+                    _telemetrySpacer.Visible = true;
+                    _tabsRoot.Visible = true;
+
+                    this.MinimumSize = _fullMinSize;
+                    this.Size = restore;
+                    _isCompactMode = false;
+                }
+
+                SyncCompactViewLabels();
+            }
+            finally
+            {
+                _rootContainer.ResumeLayout(true);
+                this.ResumeLayout(true);
+            }
+        }
+
+        private void CompactStatusBadge_Paint(object sender, PaintEventArgs e)
+        {
+            if (_compactBadgePanel == null)
+            {
+                return;
+            }
+            Color borderColor = _visualRunning ? ThemeEmerald : ThemeRed;
+            using (Pen p = new Pen(borderColor, 1))
+            {
+                e.Graphics.DrawRectangle(p, 0, 0, _compactBadgePanel.Width - 1, _compactBadgePanel.Height - 1);
+            }
+        }
+
+        private void SyncCompactViewLabels()
+        {
+            if (_compactPanel == null)
+            {
+                return;
+            }
+
+            if (_lblCompactProfileDns != null)
+            {
+                SetTextIfChanged(_lblCompactProfileDns, string.Format(
+                    "Profil: {0}  •  DNS: {1}",
+                    GetSelectedModeShortLabel(),
+                    GetSelectedDnsDisplayShort()));
+            }
+
+            if (_lblCompactMetrics != null)
+            {
+                SetTextIfChanged(_lblCompactMetrics, string.Format(
+                    "Ping: {0}  •  Kayıp: %{1:0.0}  •  Tekrar: {2}",
+                    _lastPingDisplayText,
+                    _lastCdnLossPercent,
+                    _lastTcpRetransmissions));
+                if (_lblPingValue != null && _lblCompactMetrics.ForeColor != _lblPingValue.ForeColor)
+                {
+                    _lblCompactMetrics.ForeColor = _lblPingValue.ForeColor;
+                }
+            }
+
+            if (_lblCompactRegion != null)
+            {
+                if (_lastRobloxServerInfo != null && _lastRobloxServerInfo.Found)
+                {
+                    string prefix = _lastRobloxServerInfo.IsHighPingWarning ? "⚠ " : string.Empty;
+                    string regTxt = _lastRobloxServerInfo.PingMs.HasValue
+                        ? string.Format("{0}Oyun Sunucusu: {1} ({2} ms)", prefix, _lastRobloxServerInfo.RegionName, _lastRobloxServerInfo.PingMs.Value)
+                        : string.Format("{0}Oyun Sunucusu: {1}", prefix, _lastRobloxServerInfo.RegionName);
+                    SetTextIfChanged(_lblCompactRegion, regTxt);
+                    Color regColor = _lastRobloxServerInfo.IsHighPingWarning ? ThemeAmber : ThemeMuted;
+                    if (_lblCompactRegion.ForeColor != regColor)
+                    {
+                        _lblCompactRegion.ForeColor = regColor;
+                    }
+                }
+                else
+                {
+                    SetTextIfChanged(_lblCompactRegion, "Oyun Sunucusu: Bekleniyor...");
+                    if (_lblCompactRegion.ForeColor != ThemeMuted)
+                    {
+                        _lblCompactRegion.ForeColor = ThemeMuted;
+                    }
+                }
+            }
         }
 
         private CardPanel BuildHeaderCard()
@@ -559,7 +1101,7 @@ namespace RobloxDPITurbo
             layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
             layout.BackColor = Color.Transparent;
 
-            // Row 1: Title + Quick Wizard Button + Status Badge + Toggle Button
+            // Row 1: Title + Compact Toggle + Quick Wizard Button + Status Badge + Toggle Button
             Panel topRow = new Panel();
             topRow.Dock = DockStyle.Fill;
             topRow.Margin = new Padding(0);
@@ -582,25 +1124,34 @@ namespace RobloxDPITurbo
             lblTitle.Location = new Point(logoSz + Dpi(10), Dpi(1));
             lblTitle.BackColor = Color.Transparent;
 
-            Label lblSubtitle = new Label();
-            lblSubtitle.Text = "Akıllı Kademeli DPI Bypass  •  Şifreli DoH & Sıfır Donma  •  Ctrl+Shift+D";
-            lblSubtitle.Font = new Font("Segoe UI", 8.25F, FontStyle.Regular);
-            lblSubtitle.ForeColor = ThemeMuted;
-            lblSubtitle.AutoSize = true;
-            lblSubtitle.MaximumSize = new Size(Dpi(365), 0);
-            lblSubtitle.AutoEllipsis = true;
-            lblSubtitle.Location = new Point(logoSz + Dpi(10), Dpi(33));
-            lblSubtitle.BackColor = Color.Transparent;
+            Font exitBtnFont = new Font("Segoe UI", 8.5F, FontStyle.Bold);
+            int exitBtnW = MeasureButtonWidth("Arka Plan", exitBtnFont, 76, 14);
+            int exitBtnH = Dpi(40);
+
+            _btnExitApp = new Button();
+            _btnExitApp.UseMnemonic = false;
+            _btnExitApp.Text = "Arka Plan";
+            _btnExitApp.Size = new Size(exitBtnW, exitBtnH);
+            _btnExitApp.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            _btnExitApp.Location = new Point(topRow.Width - exitBtnW, Dpi(6));
+            _btnExitApp.FlatStyle = FlatStyle.Flat;
+            _btnExitApp.FlatAppearance.BorderSize = 1;
+            _btnExitApp.FlatAppearance.BorderColor = ThemeBlue;
+            _btnExitApp.BackColor = ThemeHover;
+            _btnExitApp.ForeColor = ThemeText;
+            _btnExitApp.Font = exitBtnFont;
+            _btnExitApp.Cursor = Cursors.Hand;
 
             Font startBtnFont = new Font("Segoe UI", 9.5F, FontStyle.Bold);
-            int startBtnW = MeasureButtonWidth("MOTORU BAŞLAT", startBtnFont, 140, 22);
+            int startBtnW = MeasureButtonWidth("MOTORU BAŞLAT", startBtnFont, 132, 16);
             int startBtnH = Dpi(40);
 
             _btnStartStop = new Button();
+            _btnStartStop.UseMnemonic = false;
             _btnStartStop.Text = "MOTORU BAŞLAT";
             _btnStartStop.Size = new Size(startBtnW, startBtnH);
             _btnStartStop.Anchor = AnchorStyles.Top | AnchorStyles.Right;
-            _btnStartStop.Location = new Point(topRow.Width - startBtnW, Dpi(6));
+            _btnStartStop.Location = new Point(_btnExitApp.Left - Dpi(6) - startBtnW, Dpi(6));
             _btnStartStop.FlatStyle = FlatStyle.Flat;
             _btnStartStop.FlatAppearance.BorderSize = 0;
             _btnStartStop.BackColor = ThemeEmerald;
@@ -609,13 +1160,13 @@ namespace RobloxDPITurbo
             _btnStartStop.Cursor = Cursors.Hand;
 
             Font badgeFont = new Font("Segoe UI", 8.5F, FontStyle.Bold);
-            int badgeW = MeasureButtonWidth("●  AKTİF / ÇALIŞIYOR", badgeFont, 140, 16);
+            int badgeW = MeasureButtonWidth("●  AKTİF / ÇALIŞIYOR", badgeFont, 134, 12);
             int badgeH = Dpi(36);
 
             _statusBadgePanel = new Panel();
             _statusBadgePanel.Size = new Size(badgeW, badgeH);
             _statusBadgePanel.Anchor = AnchorStyles.Top | AnchorStyles.Right;
-            _statusBadgePanel.Location = new Point(topRow.Width - startBtnW - Dpi(8) - badgeW, Dpi(8));
+            _statusBadgePanel.Location = new Point(_btnStartStop.Left - Dpi(6) - badgeW, Dpi(8));
             _statusBadgePanel.BackColor = ThemeRedBg;
             _statusBadgePanel.Paint += StatusBadge_Paint;
 
@@ -629,14 +1180,14 @@ namespace RobloxDPITurbo
             _statusBadgePanel.Controls.Add(_lblStatusBadge);
 
             Font wizardBtnFont = new Font("Segoe UI", 8.5F, FontStyle.Bold);
-            int wizardBtnW = MeasureButtonWidth("✨ En Hafif Ayarı Bul", wizardBtnFont, 138, 18);
+            int wizardBtnW = MeasureButtonWidth("✨ En Hafif Ayar", wizardBtnFont, 118, 16);
             int wizardBtnH = Dpi(38);
 
             _btnQuickWizard = new Button();
-            _btnQuickWizard.Text = "✨ En Hafif Ayarı Bul";
+            _btnQuickWizard.Text = "✨ En Hafif Ayar";
             _btnQuickWizard.Size = new Size(wizardBtnW, wizardBtnH);
             _btnQuickWizard.Anchor = AnchorStyles.Top | AnchorStyles.Right;
-            _btnQuickWizard.Location = new Point(_statusBadgePanel.Left - Dpi(8) - wizardBtnW, Dpi(7));
+            _btnQuickWizard.Location = new Point(_statusBadgePanel.Left - Dpi(6) - wizardBtnW, Dpi(7));
             _btnQuickWizard.FlatStyle = FlatStyle.Flat;
             _btnQuickWizard.FlatAppearance.BorderSize = 0;
             _btnQuickWizard.BackColor = ThemeBlue;
@@ -644,12 +1195,41 @@ namespace RobloxDPITurbo
             _btnQuickWizard.Font = wizardBtnFont;
             _btnQuickWizard.Cursor = Cursors.Hand;
 
+            Font compactBtnFont = new Font("Segoe UI", 8.5F, FontStyle.Bold);
+            int compactBtnW = MeasureButtonWidth("◱ Basit", compactBtnFont, 78, 14);
+            int compactBtnH = Dpi(38);
+
+            _btnCompactToggle = new Button();
+            _btnCompactToggle.Text = "◱ Basit";
+            _btnCompactToggle.Size = new Size(compactBtnW, compactBtnH);
+            _btnCompactToggle.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            _btnCompactToggle.Location = new Point(_btnQuickWizard.Left - Dpi(6) - compactBtnW, Dpi(7));
+            _btnCompactToggle.FlatStyle = FlatStyle.Flat;
+            _btnCompactToggle.FlatAppearance.BorderSize = 0;
+            _btnCompactToggle.BackColor = ThemeHover;
+            _btnCompactToggle.ForeColor = ThemeText;
+            _btnCompactToggle.Font = compactBtnFont;
+            _btnCompactToggle.Cursor = Cursors.Hand;
+
+            int maxSubtitleW = Math.Max(Dpi(150), _btnCompactToggle.Left - (logoSz + Dpi(18)));
+            Label lblSubtitle = new Label();
+            lblSubtitle.Text = "Akıllı İnternet Hızlandırıcı • Ctrl+Shift+D";
+            lblSubtitle.Font = new Font("Segoe UI", 8.25F, FontStyle.Regular);
+            lblSubtitle.ForeColor = ThemeMuted;
+            lblSubtitle.AutoSize = false;
+            lblSubtitle.Size = new Size(maxSubtitleW, Dpi(18));
+            lblSubtitle.AutoEllipsis = true;
+            lblSubtitle.Location = new Point(logoSz + Dpi(10), Dpi(33));
+            lblSubtitle.BackColor = Color.Transparent;
+
             topRow.Controls.Add(picLogo);
             topRow.Controls.Add(lblTitle);
             topRow.Controls.Add(lblSubtitle);
+            topRow.Controls.Add(_btnCompactToggle);
             topRow.Controls.Add(_btnQuickWizard);
             topRow.Controls.Add(_statusBadgePanel);
             topRow.Controls.Add(_btnStartStop);
+            topRow.Controls.Add(_btnExitApp);
 
             // Row 2: Profile ComboBox + DNS ComboBox + Custom DNS button + Uptime (DPI-safe at 940px min width)
             Panel bottomRow = new Panel();
@@ -669,13 +1249,33 @@ namespace RobloxDPITurbo
 
             int profCboX = lblProfile.PreferredWidth + Dpi(6);
             _cboProfile = CreateDarkComboBox(Dpi(224));
-            _cboProfile.DropDownWidth = Dpi(340);
+            _cboProfile.DropDownWidth = Dpi(390);
             _cboProfile.Location = new Point(profCboX, Dpi(7));
-            _cboProfile.Items.Add(new ProfileOption(DpiMode.ZeroStutterAutoTtl, "🛡️ Akıllı Otomatik Mod [Önerilen • Auto-TTL]"));
-            _cboProfile.Items.Add(new ProfileOption(DpiMode.PureFragmentation, "⚡ Saf Parçalama [En Hızlı • %0 Ek Yük]"));
-            _cboProfile.Items.Add(new ProfileOption(DpiMode.ClassicFixedTtl5, "🔧 Klasik Uyumluluk Modu [TTL=5]"));
-            _cboProfile.Items.Add(new ProfileOption(DpiMode.FilteredRobloxDiscord, "🎯 Sadece Oyun & Ses [En Hafif • Seçili Siteler]"));
-            _cboProfile.Items.Add(new ProfileOption(DpiMode.SuperonlineBadSeq, "🔥 Superonline / Katı ISS [Tam Güç • BadSeq]"));
+            _cboProfile.Items.Add(new ProfileOption(
+                DpiMode.ZeroStutterAutoTtl,
+                "Akıllı Dengeli (Önerilen)",
+                "Akıllı Dengeli (Önerilen) — Tüm sitelerde takılmasız ve akıcı",
+                "Çoğu internet sağlayıcısında (Türk Telekom, TürkNet, Kablonet vb.) takılma ve hız kaybı olmadan çalışır."));
+            _cboProfile.Items.Add(new ProfileOption(
+                DpiMode.PureFragmentation,
+                "Hafif & Hızlı (%0 Kayıp)",
+                "Hafif & Hızlı — %0 hız kaybı, hafif engeller için",
+                "Ekstra paket göndermeden sadece en hafif yöntemi kullanır; ping ve indirme hızını hiç etkilemez."));
+            _cboProfile.Items.Add(new ProfileOption(
+                DpiMode.ClassicFixedTtl5,
+                "Klasik Uyumluluk",
+                "Klasik Uyumluluk — Eski modem ve ağ kartları için",
+                "Akıllı Dengeli modda sorun yaşayan eski modemler veya özel ağ kartları için standart uyumluluk ayarı."));
+            _cboProfile.Items.Add(new ProfileOption(
+                DpiMode.FilteredRobloxDiscord,
+                "Seçili Siteler (Liste Modu)",
+                "Seçili Siteler (Liste Modu) — Yalnızca listedeki sitelerde çalışır",
+                "Yalnızca 3. sekmedeki özel alan adı listenizde devreye girer; diğer tüm sitelere hiç dokunmaz."));
+            _cboProfile.Items.Add(new ProfileOption(
+                DpiMode.SuperonlineBadSeq,
+                "Tam Güç (Katı ISS)",
+                "Tam Güç (Katı ISS) — Superonline ve sıkı engeller için",
+                "Superonline gibi sıkı engelleme yapan internet sağlayıcıları için en güçlü engel aşma yöntemi."));
             _cboProfile.SelectedIndex = 0;
 
             int dnsLblX = _cboProfile.Right + Dpi(10);
@@ -691,13 +1291,15 @@ namespace RobloxDPITurbo
             _cboDns = CreateDarkComboBox(Dpi(230));
             _cboDns.DropDownWidth = Dpi(336);
             _cboDns.Location = new Point(dnsCboX, Dpi(7));
-            _cboDns.Items.Add(new DnsOption("Cloudflare (1.1.1.1)", "1.1.1.1", 53, false, null, false));
-            _cboDns.Items.Add(new DnsOption("Quad9 (9.9.9.9)", "9.9.9.9", 53, false, null, false));
-            _cboDns.Items.Add(new DnsOption("AdGuard (94.140.14.140)", "94.140.14.140", 53, false, null, false));
-            _cboDns.Items.Add(new DnsOption("AdGuard Port 5353 (94.140.14.140:5353)", "94.140.14.140", 5353, false, null, false));
-            _cboDns.Items.Add(new DnsOption("OpenDNS Port 5353 (208.67.222.222:5353)", "208.67.222.222", 5353, false, null, false));
-            _cboDns.Items.Add(new DnsOption("Şifreli DoH Proxy — Cloudflare (1.1.1.1 HTTPS)", "1.1.1.1", 53, true, "https://1.1.1.1/dns-query", false));
-            _cboDns.Items.Add(new DnsOption("Şifreli DoH Proxy — Quad9 (9.9.9.9 HTTPS)", "9.9.9.9", 53, true, "https://dns.quad9.net/dns-query", false));
+            _cboDns.Items.Add(new DnsOption("Cloudflare — Hızlı (1.1.1.1)", "1.1.1.1", 53, false, null, false));
+            _cboDns.Items.Add(new DnsOption("Quad9 — Güvenli (9.9.9.9)", "9.9.9.9", 53, false, null, false));
+            _cboDns.Items.Add(new DnsOption("AdGuard — Reklam Korumalı (94.140.14.140)", "94.140.14.140", 53, false, null, false));
+            _cboDns.Items.Add(new DnsOption("AdGuard — Engel Aşan Port 5353", "94.140.14.140", 5353, false, null, false));
+            _cboDns.Items.Add(new DnsOption("OpenDNS — Engel Aşan Port 5353", "208.67.222.222", 5353, false, null, false));
+            _cboDns.Items.Add(new DnsOption("Şifreli DNS — Cloudflare (En Güvenli)", "1.1.1.1", 53, true, "https://1.1.1.1/dns-query", false));
+            _cboDns.Items.Add(new DnsOption("Şifreli DNS — OpenDNS", "208.67.222.222", 53, true, "https://208.67.222.222/dns-query", false));
+            _cboDns.Items.Add(new DnsOption("Şifreli DNS — AdGuard", "94.140.14.140", 53, true, "https://94.140.14.140/dns-query", false));
+            _cboDns.Items.Add(new DnsOption("Şifreli DNS — Google", "8.8.8.8", 53, true, "https://8.8.8.8/dns-query", false));
             _cboDns.SelectedIndex = 0;
 
             _btnCustomDns = CreateActionButton("Özel...", ThemeHover, 56, 26);
@@ -748,26 +1350,27 @@ namespace RobloxDPITurbo
             strip.RowStyles.Add(new RowStyle(SizeType.Percent, 100.0F));
 
             int gap = Dpi(10);
-            _cardPing = CreateTelemetryCard("tr.rbxcdn.com CDN Ping", ThemeBlue, out _lblPingValue, out _lblPingSub);
+            MiniSparklineControl unusedSpark;
+            _cardPing = CreateTelemetryCard("Anlık Gecikme (Ping)", ThemeBlue, true, out _lblPingValue, out _lblPingSub, out _sparkPing);
             _lblPingValue.Text = "Ölçülüyor...";
             _lblPingSub.Text = "DNS: 1.1.1.1";
             _cardPing.Margin = new Padding(0, 0, gap, 0);
 
-            _cardTls = CreateTelemetryCard("Parçalanan TLS (SNI)", ThemeEmerald, out _lblTlsValue, out _lblTlsSub);
+            _cardTls = CreateTelemetryCard("Açılan Güvenli Bağlantı", ThemeEmerald, false, out _lblTlsValue, out _lblTlsSub, out unusedSpark);
             _lblTlsValue.Text = "0";
-            _lblTlsSub.Text = "HTTP: 0  •  Sahte: 0";
+            _lblTlsSub.Text = "Web: 0 • Koruma: 0 • Muaf: 0";
             _cardTls.Margin = new Padding(0, 0, gap, 0);
 
-            _cardDns = CreateTelemetryCard("Yönlendirilen DNS & Akış", ThemeBlue, out _lblDnsValue, out _lblDnsSub);
+            _cardDns = CreateTelemetryCard("Güvenli DNS ve Ağ Akışı", ThemeBlue, true, out _lblDnsValue, out _lblDnsSub, out _sparkFlow);
             _lblDnsValue.Text = "0";
-            _lblDnsSub.Text = "0.0 KB/s • 0 pkt/s | IPv6:0 RTC:0 QUIC:0";
+            _lblDnsSub.Text = "0.0 KB/s • 0 pkt/s | IPv6:0 Ses:0 QUIC:0";
             _cardDns.Margin = new Padding(0, 0, gap, 0);
 
-            _cardSni = CreateTelemetryCard("Son Yakalanan Alan Adı", ThemeEmerald, out _lblSniValue, out _lblSniSub);
+            _cardSni = CreateTelemetryCard("Son Bağlanılan Site", ThemeEmerald, false, out _lblSniValue, out _lblSniSub, out unusedSpark);
             _lblSniValue.Text = "Bekleniyor...";
             _lblSniValue.Font = new Font("Segoe UI", 12.0F, FontStyle.Bold);
             _lblSniValue.AutoEllipsis = true;
-            _lblSniSub.Text = "Profil: Auto-TTL";
+            _lblSniSub.Text = "Profil: Akıllı Dengeli (Önerilen)";
             _cardSni.Margin = new Padding(0);
 
             strip.Controls.Add(_cardPing, 0, 0);
@@ -778,24 +1381,26 @@ namespace RobloxDPITurbo
             return strip;
         }
 
-        private CardPanel CreateTelemetryCard(string title, Color accentColor, out Label valueLabel, out Label subLabel)
+        private CardPanel CreateTelemetryCard(string title, Color accentColor, bool includeSparkline, out Label valueLabel, out Label subLabel, out MiniSparklineControl sparkline)
         {
             CardPanel card = new CardPanel();
             card.Dock = DockStyle.Fill;
             card.BackColor = ThemeSurface;
             card.BorderColor = ThemeBorder;
             card.AccentTopColor = accentColor;
-            card.Padding = new Padding(Dpi(14), Dpi(12), Dpi(14), Dpi(10));
+            card.Padding = new Padding(Dpi(14), Dpi(10), Dpi(14), Dpi(8));
 
             Label lblTitle = new Label();
+            lblTitle.UseMnemonic = false;
             lblTitle.Text = title;
             lblTitle.ForeColor = ThemeMuted;
             lblTitle.Font = new Font("Segoe UI", 8.5F, FontStyle.Bold);
             lblTitle.Dock = DockStyle.Top;
-            lblTitle.Height = Dpi(20);
+            lblTitle.Height = Dpi(18);
             lblTitle.BackColor = Color.Transparent;
 
             valueLabel = new Label();
+            valueLabel.UseMnemonic = false;
             valueLabel.Text = "-";
             valueLabel.ForeColor = ThemeText;
             valueLabel.Font = new Font("Segoe UI", 16.0F, FontStyle.Bold);
@@ -804,6 +1409,7 @@ namespace RobloxDPITurbo
             valueLabel.BackColor = Color.Transparent;
 
             subLabel = new Label();
+            subLabel.UseMnemonic = false;
             subLabel.Text = "";
             subLabel.ForeColor = ThemeMuted;
             subLabel.Font = new Font("Segoe UI", 7.8F, FontStyle.Regular);
@@ -812,7 +1418,21 @@ namespace RobloxDPITurbo
             subLabel.AutoEllipsis = true;
             subLabel.BackColor = Color.Transparent;
 
+            sparkline = null;
+            if (includeSparkline)
+            {
+                sparkline = new MiniSparklineControl();
+                sparkline.Dock = DockStyle.Bottom;
+                sparkline.Height = Dpi(18);
+                sparkline.LineColor = accentColor;
+            }
+
+            // WinForms docks from last added to first added
             card.Controls.Add(valueLabel);
+            if (sparkline != null)
+            {
+                card.Controls.Add(sparkline);
+            }
             card.Controls.Add(subLabel);
             card.Controls.Add(lblTitle);
 
@@ -832,16 +1452,16 @@ namespace RobloxDPITurbo
             tabHeaderBar.BackColor = ThemeBg;
 
             int tabGap = Dpi(6);
-            _btnTabLog = CreateTabButton("1. Canlı Paket & Motor Günlüğü", 0, 198);
+            _btnTabLog = CreateTabButton("1. Canlı Aktivite", 0, 150);
             _btnTabLog.Location = new Point(0, 0);
 
-            _btnTabBenchmark = CreateTabButton("2. DNS & CDN Hız Testi", 1, 164);
+            _btnTabBenchmark = CreateTabButton("2. DNS Hız Testi", 1, 148);
             _btnTabBenchmark.Location = new Point(_btnTabLog.Right + tabGap, 0);
 
-            _btnTabSettings = CreateTabButton("3. Alan Adı Listesi & Ayarlar", 2, 186);
+            _btnTabSettings = CreateTabButton("3. Ayarlar ve Siteler", 2, 168);
             _btnTabSettings.Location = new Point(_btnTabBenchmark.Right + tabGap, 0);
 
-            _btnTabDiagnostics = CreateTabButton("4. Akıllı Kurulum & Tanı", 3, 150);
+            _btnTabDiagnostics = CreateTabButton("4. Otomatik Kurulum ve Test", 3, 210);
             _btnTabDiagnostics.Location = new Point(_btnTabSettings.Right + tabGap, 0);
 
             tabHeaderBar.Controls.Add(_btnTabLog);
@@ -881,6 +1501,7 @@ namespace RobloxDPITurbo
         private Button CreateTabButton(string text, int tagIndex, int minLogicalWidth)
         {
             Button btn = new Button();
+            btn.UseMnemonic = false;
             btn.Font = new Font("Segoe UI", 9.0F, FontStyle.Bold);
             btn.Text = text;
             btn.Tag = tagIndex;
@@ -941,14 +1562,14 @@ namespace RobloxDPITurbo
             toolbar.BackColor = ThemeSurface;
 
             Label lblHint = new Label();
-            lblHint.Text = "Gerçek zamanlı WinDivert paket işleme ve motor olay akışı";
+            lblHint.Text = "Bağlantı hareketleri ve program kayıtları burada anlık görünür";
             lblHint.ForeColor = ThemeMuted;
             lblHint.Font = new Font("Segoe UI", 9.0F, FontStyle.Regular);
             lblHint.AutoSize = true;
             lblHint.Location = new Point(0, Dpi(9));
             lblHint.BackColor = Color.Transparent;
 
-            _btnFlushPrewarm = CreateActionButton("DNS Önbelleğini Temizle & Isıt", ThemeBlue, 232, 34);
+            _btnFlushPrewarm = CreateActionButton("İnternet Önbelleğini Yenile", ThemeBlue, 214, 34);
             _btnFlushPrewarm.Anchor = AnchorStyles.Top | AnchorStyles.Right;
             _btnFlushPrewarm.Location = new Point(toolbar.Width - _btnFlushPrewarm.Width, Dpi(1));
 
@@ -1001,11 +1622,11 @@ namespace RobloxDPITurbo
             _btnRunBenchmark = CreateActionButton("Hız Testini Başlat", ThemeBlue, 160, 34);
             _btnRunBenchmark.Location = new Point(0, Dpi(2));
 
-            _btnAutoTune = CreateActionButton("⚡ Oto-Optimize", ThemeEmeraldDark, 142, 34);
+            _btnAutoTune = CreateActionButton("⚡ En Hızlı DNS'i Seç", ThemeEmeraldDark, 168, 34);
             _btnAutoTune.Location = new Point(_btnRunBenchmark.Right + Dpi(8), Dpi(2));
 
             _lblBenchmarkSummary = new Label();
-            _lblBenchmarkSummary.Text = "Cloudflare, Quad9, AdGuard (53 & 5353), OpenDNS (5353), Google ve Yandex DNS üzerinde Ping + Jitter ölçer.";
+            _lblBenchmarkSummary.Text = "En hızlı ve en düşük ping veren DNS sunucusunu tek tıkla ölçün veya otomatik seçin.";
             _lblBenchmarkSummary.ForeColor = ThemeMuted;
             _lblBenchmarkSummary.Font = new Font("Segoe UI", 8.75F, FontStyle.Regular);
             _lblBenchmarkSummary.Location = new Point(_btnAutoTune.Right + Dpi(12), Dpi(9));
@@ -1028,12 +1649,12 @@ namespace RobloxDPITurbo
             ConfigureDarkGridView(_dgvBenchmark);
 
             AddGridColumn(_dgvBenchmark, "colProvider", "Sağlayıcı", 15);
-            AddGridColumn(_dgvBenchmark, "colDnsIp", "DNS IP", 14);
-            AddGridColumn(_dgvBenchmark, "colDomain", "Test Alan Adı", 18);
-            AddGridColumn(_dgvBenchmark, "colResolvedIp", "Çözümlenen IP", 14);
-            AddGridColumn(_dgvBenchmark, "colDnsMs", "DNS Süresi", 10);
-            AddGridColumn(_dgvBenchmark, "colPingMs", "CDN / Ping", 9);
-            AddGridColumn(_dgvBenchmark, "colJitterMs", "Jitter", 8);
+            AddGridColumn(_dgvBenchmark, "colDnsIp", "Sunucu Adresi", 14);
+            AddGridColumn(_dgvBenchmark, "colDomain", "Test Sitesi", 18);
+            AddGridColumn(_dgvBenchmark, "colResolvedIp", "IP Adresi", 14);
+            AddGridColumn(_dgvBenchmark, "colDnsMs", "Yanıt Süresi", 10);
+            AddGridColumn(_dgvBenchmark, "colPingMs", "Ping", 9);
+            AddGridColumn(_dgvBenchmark, "colJitterMs", "Dalgalanma", 8);
             AddGridColumn(_dgvBenchmark, "colStatus", "Durum", 12);
 
             gridFrame.Controls.Add(_dgvBenchmark);
@@ -1061,15 +1682,17 @@ namespace RobloxDPITurbo
             toolbar.Margin = new Padding(0);
             toolbar.Padding = new Padding(0, 0, 0, Dpi(2));
 
-            _btnRunDiagnostics = CreateToolbarFlowButton("🔍 Bağlantı Tanısı Çalıştır", ThemeBlue, 172, 32);
-            _btnRunRegionPing = CreateToolbarFlowButton("🌍 Bölge Ping Ölç", ThemeEmeraldDark, 132, 32);
-            _btnStrategyFinder = CreateToolbarFlowButton("✨ En Hafif Ayarı Bul (Kademeli)", ThemeBlueDark, 202, 32);
-            _btnExportReport = CreateToolbarFlowButton("📤 Rapor Dışa Aktar", ThemeHover, 144, 32);
-            _btnCheckUpdate = CreateToolbarFlowButton("🔄 Güncelleme Kontrol", ThemeHover, 158, 32);
+            _btnRunDiagnostics = CreateToolbarFlowButton("🔍 Bağlantı Kontrolü", ThemeBlue, 152, 32);
+            _btnRunRegionPing = CreateToolbarFlowButton("🌍 Sunucu Ping Ölç", ThemeEmeraldDark, 146, 32);
+            _btnStrategyFinder = CreateToolbarFlowButton("✨ En Hafif Ayarı Bul", ThemeBlueDark, 166, 32);
+            _btnServerHistory = CreateToolbarFlowButton("📜 Oyun Sunucu Geçmişi", ThemeHover, 172, 32);
+            _btnExportReport = CreateToolbarFlowButton("📤 Destek Raporu Kaydet", ThemeHover, 168, 32);
+            _btnCheckUpdate = CreateToolbarFlowButton("🔄 Güncelleme Kontrolü", ThemeHover, 164, 32);
 
             toolbar.Controls.Add(_btnRunDiagnostics);
             toolbar.Controls.Add(_btnRunRegionPing);
             toolbar.Controls.Add(_btnStrategyFinder);
+            toolbar.Controls.Add(_btnServerHistory);
             toolbar.Controls.Add(_btnExportReport);
             toolbar.Controls.Add(_btnCheckUpdate);
 
@@ -1078,7 +1701,7 @@ namespace RobloxDPITurbo
             filterBar.Height = Dpi(26);
             filterBar.BackColor = ThemeSurface;
 
-            _chkStopOnFirstPass = CreateSettingsCheckBox("İlk geçen en hafif ayarda dur (Hız için önerilen)", true);
+            _chkStopOnFirstPass = CreateSettingsCheckBox("Çalışan ilk en hafif ayarda dur (Hızlı ve önerilen)", true);
             _chkStopOnFirstPass.Location = new Point(0, Dpi(3));
             filterBar.Controls.Add(_chkStopOnFirstPass);
 
@@ -1088,7 +1711,7 @@ namespace RobloxDPITurbo
             summaryBar.BackColor = ThemeSurface;
 
             _lblDiagnosticsSummary = new Label();
-            _lblDiagnosticsSummary.Text = "En hafif ayarı tek tıkla bulmak için '✨ En Hafif Ayarı Bul (Kademeli)' butonunu kullanın veya bağlantı tanısı çalıştırın.";
+            _lblDiagnosticsSummary.Text = "Hangi ayarı seçeceğinizi bilmiyorsanız '✨ En Hafif Ayarı Bul' düğmesine basın; en hızlı çalışan ayarı sizin için otomatik bulur.";
             _lblDiagnosticsSummary.ForeColor = ThemeMuted;
             _lblDiagnosticsSummary.Font = new Font("Segoe UI", 8.75F, FontStyle.Regular);
             _lblDiagnosticsSummary.Dock = DockStyle.Fill;
@@ -1119,13 +1742,31 @@ namespace RobloxDPITurbo
 
         private void ApplyTooltips()
         {
-            // Header controls
+            // Header & Compact controls
+            _toolTip.SetToolTip(
+                _btnCompactToggle,
+                "Sade, küçük pencere (Basit Görünüm) ile Gelişmiş Görünüm arasında geçiş yapar.");
             _toolTip.SetToolTip(
                 _btnQuickWizard,
                 "1. kademeden (en hafif, %0 ek yük) başlayarak bağlantınızı açan en hızlı ayarı tek tıkla bulur ve uygular.");
             _toolTip.SetToolTip(
                 _btnStartStop,
                 "DPI engel aşma motorunu başlatır veya durdurur. Genel kısayol: Ctrl+Shift+D");
+            _toolTip.SetToolTip(
+                _btnExitApp,
+                "Uygulamayı sağ alt tepsiye gizler; motor arka planda çalışmaya devam eder (X tuşu tamamen kapatır).");
+            _toolTip.SetToolTip(
+                _btnCompactExit,
+                "Uygulamayı sağ alt tepsiye gizler; motor arka planda çalışmaya devam eder (X tuşu tamamen kapatır).");
+            _toolTip.SetToolTip(
+                _btnCompactAdvanced,
+                "Tüm sekmelere ve detaylı ayarlara erişmek için Gelişmiş Görünüme döner.");
+            _toolTip.SetToolTip(
+                _btnCompactStartStop,
+                "DPI engel aşma motorunu başlatır veya durdurur (Ctrl+Shift+D).");
+            _toolTip.SetToolTip(
+                _btnCompactWizard,
+                "Gelişmiş görünüme geçip tek tıkla en hafif çalışan ayarı otomatik bulur.");
             _toolTip.SetToolTip(
                 _statusBadgePanel,
                 "VeloDPI koruma motorunun o an aktif olup olmadığını gösterir.");
@@ -1134,7 +1775,7 @@ namespace RobloxDPITurbo
                 "VeloDPI koruma motorunun o an aktif olup olmadığını gösterir.");
             _toolTip.SetToolTip(
                 _cboProfile,
-                "Engel aşma yöntemini seçin. Hangisini seçeceğinizden emin değilseniz '✨ En Hafif Ayarı Bul' sihirbazını kullanın.");
+                "Engel aşma yöntemini seçin. Hangisini seçeceğinizden emin değilseniz '✨ En Hafif Ayar' sihirbazını kullanın.");
             _toolTip.SetToolTip(
                 _cboDns,
                 "DNS sunucusunu seçin. ISS DNS engeli varsa Port 5353 veya Şifreli DoH Proxy seçeneklerini kullanın.");
@@ -1149,7 +1790,7 @@ namespace RobloxDPITurbo
             SetTelemetryCardTooltip(
                 _cardPing,
                 _lblPingValue,
-                "Roblox içerik sunucusuna (tr.rbxcdn.com) olan anlık gecikme süresi (düşük olması daha iyidir).");
+                "Roblox içerik sunucusuna (tr.rbxcdn.com) olan anlık gecikme, paket kaybı ve TCP tekrar iletim sayısı.");
             SetTelemetryCardTooltip(
                 _cardTls,
                 _lblTlsValue,
@@ -1166,8 +1807,8 @@ namespace RobloxDPITurbo
             // Tabs
             _toolTip.SetToolTip(_btnTabLog, "Canlı motor olaylarını izleyin ve Windows DNS önbelleğini temizleyin.");
             _toolTip.SetToolTip(_btnTabBenchmark, "Farklı DNS sağlayıcılarının yanıt hızını ve ping kararlılığını (jitter) test edin.");
-            _toolTip.SetToolTip(_btnTabSettings, "Başlangıç, ağ koruması, oyun modu ve alan adı listesini yönetin.");
-            _toolTip.SetToolTip(_btnTabDiagnostics, "Kademeli En Hafif Ayar Sihirbazı, bağlantı tanısı ve Avrupa bölge ping araçları.");
+            _toolTip.SetToolTip(_btnTabSettings, "Başlangıç, ağ koruması, whitelist, oyun modu ve alan adı listesini yönetin.");
+            _toolTip.SetToolTip(_btnTabDiagnostics, "Kademeli En Hafif Ayar Sihirbazı, bağlantı tanısı, sunucu geçmişi ve bölge ping araçları.");
 
             // Tab 1 buttons
             _toolTip.SetToolTip(_btnClearLog, "Günlük penceresindeki eski kayıt satırlarını temizler.");
@@ -1178,20 +1819,27 @@ namespace RobloxDPITurbo
             _toolTip.SetToolTip(_btnAutoTune, "En düşük ping + jitter sunan en hızlı DNS sunucusunu otomatik seçer.");
 
             // Tab 3 checkboxes & buttons
-            _toolTip.SetToolTip(_chkAutoStart, "Bilgisayar açıldığında VeloDPI'yi yönetici yetkisiyle arka planda otomatik başlatır.");
-            _toolTip.SetToolTip(_chkMinimizeToTray, "Pencere kapatıldığında programı sonlandırmak yerine saat yanındaki sistem tepsisine küçültür.");
-            _toolTip.SetToolTip(_chkGameMode, "RobloxPlayerBeta veya RobloxStudioBeta açıldığında DPI motorunu otomatik olarak başlatır.");
-            _toolTip.SetToolTip(_chkBlockIpv6Dns, "IPv6 üzerinden DNS sızıntısını engelleyerek tüm sorguların güvenli IPv4/DoH üzerinden gitmesini sağlar.");
-            _toolTip.SetToolTip(_chkDiscordRtcFix, "Discord sesli sohbette 'RTC Connecting' takılmasını önlemek için UDP ses el sıkışmasını destekler.");
+            _toolTip.SetToolTip(_chkAutoStart, "Bilgisayar açıldığında (pilde dahil) kayıtlı profil, DNS ve tüm ayarlarınızla arka planda sessizce otomatik çalışmaya başlar.");
+            _toolTip.SetToolTip(_chkGameMode, "Roblox veya Discord açıldığında DPI motorunu otomatik olarak başlatır.");
+            _toolTip.SetToolTip(_chkGameModeAutoStop, "Otomatik başlatılan motoru, Roblox ve Discord tamamen kapandıktan 15 saniye sonra otomatik durdurur.");
+            _toolTip.SetToolTip(_chkMiniOverlay, "Ekranın sağ üstünde tıklamaları oyuna geçiren şeffaf anlık ping ve bölge çubuğu gösterir (Ctrl+Shift+O).");
+            _toolTip.SetToolTip(_chkSoundFeedback, "Kısayol tuşları veya otomatik kademe yükseltme tetiklendiğinde kısa bir sistem sesli bildirimi çalar.");
             _toolTip.SetToolTip(_chkBlockQuic, "Tarayıcı ve uygulamaların yavaş QUIC/UDP 443 yerine hızlı HTTPS/TCP 443 bağlantısına düşmesini sağlar (Önerilen).");
+            _toolTip.SetToolTip(_chkEnableWhitelist, "Bankacılık, e-Devlet ve anti-cheat alan adlarına DPI müdahalesini tamamen devre dışı bırakır (Önerilen).");
+            _toolTip.SetToolTip(_chkAutoHeal, "Ağ değişiminde hafızadaki profili uygular, DNS/DoH önbelleğini yeniler ve erişim düşerse üst kademeye yükseltir.");
             _toolTip.SetToolTip(
                 _btnLatencyTweaks,
                 "TCP web, Roblox varlık indirme ve Discord API gecikmesini azaltır (NetworkThrottlingIndex=-1, TcpAckFrequency=1, TCPNoDelay=1); oyun içi UDP trafiğine dokunmaz.");
             _toolTip.SetToolTip(_btnDefenderGuide, "WinDivert sürücüsü için güvenli Windows Güvenliği (Defender) istisna adımlarını gösterir.");
             _toolTip.SetToolTip(_btnExportProfile, "Mevcut profil, DNS, koruma ayarları ve alan adı listenizi .json dosyası olarak dışa aktarır.");
             _toolTip.SetToolTip(_btnImportProfile, "Daha önce dışa aktardığınız .json profil dosyasını içe aktarır.");
-            _toolTip.SetToolTip(_btnSaveList, "Editördeki alan adı listesini diske kaydeder (Filtreli mod aktifse motoru günceller).");
-            _toolTip.SetToolTip(_btnReloadList, "Diskteki kayıtlı alan adı listesini editöre yeniden yükler.");
+            _toolTip.SetToolTip(_btnEditBlacklist, "Filtreli modda DPI bypass uygulanacak alan adları listesini düzenler.");
+            _toolTip.SetToolTip(_btnEditWhitelist, "Banka, e-Devlet ve anti-cheat gibi DPI işleminden hariç tutulacak siteleri düzenler.");
+            _toolTip.SetToolTip(_txtQuickAddDomain, "Tam URL veya alan adı girin (ör. https://discord.com/app) ve Enter'a veya '+ Site Ekle'ye basın.");
+            _toolTip.SetToolTip(_btnQuickAddDomain, "Girilen URL'den temiz alan adını çıkarıp yinelenen yoksa editöre ekler.");
+            _toolTip.SetToolTip(_txtSearchDomain, "Aktif listede anlık arama yapar ve ilk eşleşen satıra odaklanır.");
+            _toolTip.SetToolTip(_btnSaveList, "Editördeki aktif listeyi diske kaydeder ve çalışan motoru anında günceller.");
+            _toolTip.SetToolTip(_btnReloadList, "Diskteki kayıtlı listeyi editöre yeniden yükler.");
             _toolTip.SetToolTip(_btnPresetRobloxDiscord, "Sadece Roblox ve Discord alan adlarını editöre yükler (en hafif liste).");
             _toolTip.SetToolTip(_btnPresetRobloxOnly, "Yalnızca Roblox alan adlarını editöre yükler.");
             _toolTip.SetToolTip(_btnPresetDiscordOnly, "Yalnızca Discord alan adlarını editöre yükler.");
@@ -1203,6 +1851,9 @@ namespace RobloxDPITurbo
             _toolTip.SetToolTip(
                 _btnStrategyFinder,
                 "6 kademeli testle en hafif (%0 hız etkili) yöntemden başlayıp ISS'nizde sorunsuz çalışan en uygun ayarı bulur.");
+            _toolTip.SetToolTip(
+                _btnServerHistory,
+                "Oturum boyunca bağlandığınız son 10 benzersiz Roblox oyun sunucusunu bölge ve ping bilgileriyle listeler.");
             _toolTip.SetToolTip(
                 _chkStopOnFirstPass,
                 "Açıkken ilk çalışan en hafif kademede taramayı durdurur (hızlı kurulum); kapalıyken 6 kademenin tamamını karşılaştırır.");
@@ -1233,6 +1884,7 @@ namespace RobloxDPITurbo
         private Button CreateToolbarFlowButton(string text, Color backColor, int minLogicalWidth, int logicalHeight)
         {
             Button btn = new Button();
+            btn.UseMnemonic = false;
             btn.Font = new Font("Segoe UI", 8.75F, FontStyle.Bold);
             btn.Text = text;
             btn.Size = new Size(MeasureButtonWidth(text, btn.Font, minLogicalWidth, 20), Dpi(logicalHeight));
@@ -1261,19 +1913,29 @@ namespace RobloxDPITurbo
             AddGridColumn(_dgvDiagnostics, "colTargetHost", "Sunucu", 18);
             AddGridColumn(_dgvDiagnostics, "colResolvedIp", "IP Adresi", 16);
             AddGridColumn(_dgvDiagnostics, "colRegionPing", "Ping", 10);
-            AddGridColumn(_dgvDiagnostics, "colRegionJitter", "Jitter", 10);
+            AddGridColumn(_dgvDiagnostics, "colRegionJitter", "Dalgalanma", 10);
             AddGridColumn(_dgvDiagnostics, "colRegionStatus", "Durum", 22);
         }
 
         private void SetupStrategyFinderGridColumns()
         {
             _dgvDiagnostics.Columns.Clear();
-            AddGridColumn(_dgvDiagnostics, "colStrategyProfile", "Kademe & Yöntem", 24);
+            AddGridColumn(_dgvDiagnostics, "colStrategyProfile", "Kademe ve Yöntem", 24);
             AddGridColumn(_dgvDiagnostics, "colStrategyImpact", "Hız Etkisi", 18);
-            AddGridColumn(_dgvDiagnostics, "colStrategyDns", "DNS / DoH", 15);
+            AddGridColumn(_dgvDiagnostics, "colStrategyDns", "DNS", 15);
             AddGridColumn(_dgvDiagnostics, "colStrategyPassed", "Başarı", 9);
-            AddGridColumn(_dgvDiagnostics, "colStrategyRtt", "Ort. Süre", 9);
-            AddGridColumn(_dgvDiagnostics, "colStrategyStatus", "Durum / Detay", 25);
+            AddGridColumn(_dgvDiagnostics, "colStrategyRtt", "Süre", 9);
+            AddGridColumn(_dgvDiagnostics, "colStrategyStatus", "Sonuç", 25);
+        }
+
+        private void SetupServerHistoryGridColumns()
+        {
+            _dgvDiagnostics.Columns.Clear();
+            AddGridColumn(_dgvDiagnostics, "colHistTime", "Saat", 14);
+            AddGridColumn(_dgvDiagnostics, "colHistEndpoint", "Sunucu IP:Port", 24);
+            AddGridColumn(_dgvDiagnostics, "colHistRegion", "Bölge", 24);
+            AddGridColumn(_dgvDiagnostics, "colHistPing", "Ping", 14);
+            AddGridColumn(_dgvDiagnostics, "colHistStatus", "Durum", 24);
         }
 
         private void ConfigureDarkGridView(DarkDataGridView grid)
@@ -1336,78 +1998,104 @@ namespace RobloxDPITurbo
             // Top settings card with internal AutoScroll so nothing clips at 100%-150% DPI
             CardPanel settingsCard = new CardPanel();
             settingsCard.Dock = DockStyle.Top;
-            settingsCard.Height = Dpi(196);
+            settingsCard.Width = Dpi(830);
+            settingsCard.Height = Dpi(214);
             settingsCard.BackColor = Color.FromArgb(22, 32, 50);
             settingsCard.BorderColor = ThemeBorder;
             settingsCard.Padding = new Padding(Dpi(14), Dpi(10), Dpi(14), Dpi(10));
 
             Panel settingsScroll = new Panel();
+            settingsScroll.Width = Dpi(798);
+            settingsScroll.Height = Dpi(194);
             settingsScroll.Dock = DockStyle.Fill;
             settingsScroll.AutoScroll = true;
             settingsScroll.BackColor = Color.Transparent;
 
             Label lblSettingsHeader = new Label();
-            lblSettingsHeader.Text = "Başlangıç, Ağ Koruması, Oyun Modu ve Sistem İnce Ayarları";
+            lblSettingsHeader.Text = "Genel Ayarlar, Oyun Modu ve Bağlantı Koruması";
             lblSettingsHeader.ForeColor = ThemeText;
             lblSettingsHeader.Font = new Font("Segoe UI", 9.5F, FontStyle.Bold);
             lblSettingsHeader.AutoSize = true;
             lblSettingsHeader.Location = new Point(0, 0);
             lblSettingsHeader.BackColor = Color.Transparent;
 
-            _chkAutoStart = CreateSettingsCheckBox("Windows Açılışında Otomatik Başlat (Yönetici Görevi)", false);
-            _chkAutoStart.Location = new Point(0, Dpi(26));
+            // Column 1 (4 clean checkboxes)
+            _chkAutoStart = CreateSettingsCheckBox("Bilgisayar açılınca kayıtlı ayarlarımla otomatik çalış", false);
+            _chkAutoStart.Location = new Point(0, Dpi(24));
 
-            _chkMinimizeToTray = CreateSettingsCheckBox("Kapatırken Sistem Tepsisine (Tray) Küçült", true);
-            _chkMinimizeToTray.Location = new Point(0, Dpi(50));
+            _chkGameMode = CreateSettingsCheckBox("Roblox veya Discord açılınca otomatik başlat", false);
+            _chkGameMode.Location = new Point(0, Dpi(48));
 
-            _chkGameMode = CreateSettingsCheckBox("Oyun Modu: Roblox Açılınca Motoru Otomatik Başlat", false);
-            _chkGameMode.Location = new Point(0, Dpi(74));
+            _chkGameModeAutoStop = CreateSettingsCheckBox("Roblox ve Discord kapanınca otomatik durdur", false);
+            _chkGameModeAutoStop.Location = new Point(0, Dpi(72));
+            _chkGameModeAutoStop.Enabled = false;
 
-            int leftMaxRight = Math.Max(
-                _chkAutoStart.PreferredSize.Width,
-                Math.Max(_chkMinimizeToTray.PreferredSize.Width, _chkGameMode.PreferredSize.Width));
-            int rightColX = Math.Max(Dpi(410), leftMaxRight + Dpi(24));
+            _chkMiniOverlay = CreateSettingsCheckBox("Oyun içi mini ping çubuğu (Ctrl+Shift+O)", false);
+            _chkMiniOverlay.Location = new Point(0, Dpi(96));
 
-            _chkBlockIpv6Dns = CreateSettingsCheckBox("IPv6 DNS Sızıntı Koruması (Önerilen)", true);
-            _chkBlockIpv6Dns.Location = new Point(rightColX, Dpi(26));
+            int leftMaxRight = 0;
+            CheckBox[] leftBoxes = new CheckBox[]
+            {
+                _chkAutoStart,
+                _chkGameMode,
+                _chkGameModeAutoStop,
+                _chkMiniOverlay
+            };
+            for (int i = 0; i < leftBoxes.Length; i++)
+            {
+                if (leftBoxes[i].PreferredSize.Width > leftMaxRight)
+                {
+                    leftMaxRight = leftBoxes[i].PreferredSize.Width;
+                }
+            }
+            int rightColX = Math.Max(Dpi(385), leftMaxRight + Dpi(18));
 
-            _chkDiscordRtcFix = CreateSettingsCheckBox("Discord Ses (RTC Connecting) UDP Desteği", true);
-            _chkDiscordRtcFix.Location = new Point(rightColX, Dpi(50));
+            // Column 2 (4 clean checkboxes; IPv6, Discord RTC, Anti-DPI & Silent Game Mode are always-on automatically)
+            _chkEnableWhitelist = CreateSettingsCheckBox("Banka, e-Devlet ve oyun korumalarına dokunma", true);
+            _chkEnableWhitelist.Location = new Point(rightColX, Dpi(24));
 
-            _chkBlockQuic = CreateSettingsCheckBox("QUIC (UDP 443) Engelle -> Hızlı TCP Geçişi (Önerilen)", true);
-            _chkBlockQuic.Location = new Point(rightColX, Dpi(74));
+            _chkBlockQuic = CreateSettingsCheckBox("Tarayıcı QUIC düzeltmesi (Önerilen)", true);
+            _chkBlockQuic.Location = new Point(rightColX, Dpi(48));
+
+            _chkAutoHeal = CreateSettingsCheckBox("İnternet kopunca bağlantıyı otomatik onar", true);
+            _chkAutoHeal.Location = new Point(rightColX, Dpi(72));
+
+            _chkSoundFeedback = CreateSettingsCheckBox("Kısayol ve durum değişikliklerinde sesli uyarı", false);
+            _chkSoundFeedback.Location = new Point(rightColX, Dpi(96));
 
             Label lblAutoNote = new Label();
-            lblAutoNote.Text = "Kısayol: Ctrl+Shift+D  •  Ayarlar Kayıt Defteri ve settings.json ile senkronize edilir.";
+            lblAutoNote.Text = "IPv6 sızıntı koruması, Discord ses düzeltmesi ve sessiz oyun modu arka planda her zaman otomatik aktiftir.";
             lblAutoNote.ForeColor = ThemeMuted;
             lblAutoNote.Font = new Font("Segoe UI", 8.0F, FontStyle.Regular);
-            lblAutoNote.AutoSize = true;
-            lblAutoNote.Location = new Point(0, Dpi(102));
+            lblAutoNote.AutoSize = false;
+            lblAutoNote.Size = new Size(settingsScroll.Width, Dpi(18));
+            lblAutoNote.Location = new Point(0, Dpi(124));
+            lblAutoNote.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+            lblAutoNote.AutoEllipsis = true;
             lblAutoNote.BackColor = Color.Transparent;
 
             FlowLayoutPanel toolsFlow = new FlowLayoutPanel();
-            toolsFlow.Location = new Point(0, Dpi(126));
-            toolsFlow.Size = new Size(Dpi(860), Dpi(38));
+            toolsFlow.Location = new Point(0, Dpi(146));
+            toolsFlow.Size = new Size(settingsScroll.Width, Dpi(34));
             toolsFlow.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
-            toolsFlow.AutoSize = true;
-            toolsFlow.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+            toolsFlow.AutoSize = false;
             toolsFlow.WrapContents = true;
             toolsFlow.BackColor = Color.Transparent;
 
-            _btnLatencyTweaks = CreateToolbarFlowButton("⚡ Windows Ağ İnce Ayarı: Kontrol Ediliyor", ThemeBlueDark, 236, 28);
+            _btnLatencyTweaks = CreateToolbarFlowButton("⚡ Windows Ağ Hızlandırma: Kontrol Ediliyor", ThemeBlueDark, 236, 28);
             _btnLatencyTweaks.Font = new Font("Segoe UI", 8.25F, FontStyle.Bold);
             _toolTip.SetToolTip(
                 _btnLatencyTweaks,
-                "TCP web, Roblox varlık indirme ve Discord API gecikmesini azaltır (NetworkThrottlingIndex=-1, TcpAckFrequency=1, TCPNoDelay=1); oyun içi UDP trafiğine dokunmaz.");
+                "Web ve oyun indirme gecikmesini azaltmak için Windows ağ ayarlarını optimize eder; istediğiniz zaman tek tıkla geri alabilirsiniz.");
 
-            _btnDefenderGuide = CreateToolbarFlowButton("🛡️ Defender İstisna Rehberi", ThemeHover, 174, 28);
+            _btnDefenderGuide = CreateToolbarFlowButton("🛡️ Antivirüs İstisna Rehberi", ThemeHover, 174, 28);
             _btnDefenderGuide.Font = new Font("Segoe UI", 8.25F, FontStyle.Bold);
-            _toolTip.SetToolTip(_btnDefenderGuide, "WinDivert sürücüsü için güvenli Windows Güvenliği dışlama adımlarını gösterir.");
+            _toolTip.SetToolTip(_btnDefenderGuide, "Windows Güvenliği uyarı verirse klasörü güvenilir olarak nasıl ekleyeceğinizi adım adım gösterir.");
 
-            _btnExportProfile = CreateToolbarFlowButton("💾 Profil Dışa Aktar", ThemeHover, 134, 28);
+            _btnExportProfile = CreateToolbarFlowButton("💾 Ayarları Yedekle", ThemeHover, 134, 28);
             _btnExportProfile.Font = new Font("Segoe UI", 8.25F, FontStyle.Bold);
 
-            _btnImportProfile = CreateToolbarFlowButton("📂 Profil İçe Aktar", ThemeHover, 134, 28);
+            _btnImportProfile = CreateToolbarFlowButton("📂 Yedekten Yükle", ThemeHover, 134, 28);
             _btnImportProfile.Font = new Font("Segoe UI", 8.25F, FontStyle.Bold);
 
             toolsFlow.Controls.Add(_btnLatencyTweaks);
@@ -1417,11 +2105,13 @@ namespace RobloxDPITurbo
 
             settingsScroll.Controls.Add(lblSettingsHeader);
             settingsScroll.Controls.Add(_chkAutoStart);
-            settingsScroll.Controls.Add(_chkMinimizeToTray);
             settingsScroll.Controls.Add(_chkGameMode);
-            settingsScroll.Controls.Add(_chkBlockIpv6Dns);
-            settingsScroll.Controls.Add(_chkDiscordRtcFix);
+            settingsScroll.Controls.Add(_chkGameModeAutoStop);
+            settingsScroll.Controls.Add(_chkMiniOverlay);
+            settingsScroll.Controls.Add(_chkEnableWhitelist);
             settingsScroll.Controls.Add(_chkBlockQuic);
+            settingsScroll.Controls.Add(_chkAutoHeal);
+            settingsScroll.Controls.Add(_chkSoundFeedback);
             settingsScroll.Controls.Add(lblAutoNote);
             settingsScroll.Controls.Add(toolsFlow);
 
@@ -1435,8 +2125,8 @@ namespace RobloxDPITurbo
             // Domain List Editor Section
             Panel editorSection = new Panel();
             editorSection.Width = Dpi(860);
-            editorSection.Dock = DockStyle.Fill;
-            editorSection.MinimumSize = new Size(0, Dpi(160));
+            editorSection.Dock = DockStyle.Top;
+            editorSection.Height = Dpi(250);
             editorSection.BackColor = ThemeSurface;
 
             Panel editorToolbar = new Panel();
@@ -1445,31 +2135,43 @@ namespace RobloxDPITurbo
             editorToolbar.Height = Dpi(68);
             editorToolbar.BackColor = ThemeSurface;
 
-            _lblDomainCount = new Label();
-            _lblDomainCount.Text = "Filtreli Mod Alan Adı Listesi (" + RelativeBlacklistDisplay + ")";
-            _lblDomainCount.ForeColor = ThemeMuted;
-            _lblDomainCount.Font = new Font("Segoe UI", 9.0F, FontStyle.Bold);
-            _lblDomainCount.AutoSize = true;
-            _lblDomainCount.Location = new Point(0, Dpi(6));
-            _lblDomainCount.BackColor = Color.Transparent;
+            _btnEditBlacklist = CreateActionButton("Açılacak Siteler", ThemeBlue, 128, 28);
+            _btnEditBlacklist.Font = new Font("Segoe UI", 8.5F, FontStyle.Bold);
+            _btnEditBlacklist.Location = new Point(0, Dpi(1));
 
-            _btnSaveList = CreateActionButton("Listeyi Kaydet", ThemeEmerald, 132, 30);
+            _btnEditWhitelist = CreateActionButton("Dokunulmayacak Siteler", ThemeHover, 176, 28);
+            _btnEditWhitelist.Font = new Font("Segoe UI", 8.5F, FontStyle.Bold);
+            _btnEditWhitelist.Location = new Point(_btnEditBlacklist.Right + Dpi(6), Dpi(1));
+
+            _btnSaveList = CreateActionButton("Listeyi Kaydet", ThemeEmerald, 128, 30);
             _btnSaveList.Anchor = AnchorStyles.Top | AnchorStyles.Right;
             _btnSaveList.Location = new Point(editorToolbar.Width - _btnSaveList.Width, Dpi(1));
 
-            _btnReloadList = CreateActionButton("Yenile", ThemeHover, 96, 30);
+            _btnReloadList = CreateActionButton("Yenile", ThemeHover, 86, 30);
             _btnReloadList.Anchor = AnchorStyles.Top | AnchorStyles.Right;
-            _btnReloadList.Location = new Point(editorToolbar.Width - _btnSaveList.Width - Dpi(8) - _btnReloadList.Width, Dpi(1));
+            _btnReloadList.Location = new Point(_btnSaveList.Left - Dpi(8) - _btnReloadList.Width, Dpi(1));
 
-            Label lblPresets = new Label();
-            lblPresets.Text = "Hazır Paketler:";
-            lblPresets.ForeColor = ThemeMuted;
-            lblPresets.Font = new Font("Segoe UI", 8.5F, FontStyle.Bold);
-            lblPresets.AutoSize = true;
-            lblPresets.Location = new Point(0, Dpi(40));
-            lblPresets.BackColor = Color.Transparent;
+            _lblDomainCount = new Label();
+            _lblDomainCount.Text = RelativeBlacklistDisplay;
+            _lblDomainCount.ForeColor = ThemeMuted;
+            _lblDomainCount.Font = new Font("Segoe UI", 8.5F, FontStyle.Bold);
+            _lblDomainCount.AutoSize = false;
+            _lblDomainCount.Location = new Point(_btnEditWhitelist.Right + Dpi(10), Dpi(4));
+            _lblDomainCount.Size = new Size(Math.Max(Dpi(100), _btnReloadList.Left - _btnEditWhitelist.Right - Dpi(18)), Dpi(22));
+            _lblDomainCount.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+            _lblDomainCount.TextAlign = ContentAlignment.MiddleLeft;
+            _lblDomainCount.AutoEllipsis = true;
+            _lblDomainCount.BackColor = Color.Transparent;
 
-            int presetX = lblPresets.PreferredWidth + Dpi(8);
+            _lblPresets = new Label();
+            _lblPresets.Text = "Hazır Listeler:";
+            _lblPresets.ForeColor = ThemeMuted;
+            _lblPresets.Font = new Font("Segoe UI", 8.5F, FontStyle.Bold);
+            _lblPresets.AutoSize = true;
+            _lblPresets.Location = new Point(0, Dpi(40));
+            _lblPresets.BackColor = Color.Transparent;
+
+            int presetX = _lblPresets.PreferredWidth + Dpi(8);
             _btnPresetRobloxDiscord = CreateActionButton("Roblox+Discord", ThemeHover, 118, 28);
             _btnPresetRobloxDiscord.Font = new Font("Segoe UI", 8.5F, FontStyle.Bold);
             _btnPresetRobloxDiscord.Location = new Point(presetX, Dpi(35));
@@ -1486,25 +2188,94 @@ namespace RobloxDPITurbo
             _btnPresetTurkiyeGenel.Font = new Font("Segoe UI", 8.5F, FontStyle.Bold);
             _btnPresetTurkiyeGenel.Location = new Point(_btnPresetDiscordOnly.Right + Dpi(6), Dpi(35));
 
-            Label lblPresetHint = new Label();
-            lblPresetHint.Text = "Editöre önizleme yükler; kaydetmek için Listeyi Kaydet'e basın.";
-            lblPresetHint.ForeColor = ThemeMuted;
-            lblPresetHint.Font = new Font("Segoe UI", 8.0F, FontStyle.Regular);
-            lblPresetHint.Location = new Point(_btnPresetTurkiyeGenel.Right + Dpi(10), Dpi(41));
-            lblPresetHint.Size = new Size(Math.Max(Dpi(120), editorToolbar.Width - _btnPresetTurkiyeGenel.Right - Dpi(12)), Dpi(18));
-            lblPresetHint.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
-            lblPresetHint.AutoEllipsis = true;
-            lblPresetHint.BackColor = Color.Transparent;
+            _lblPresetHint = new Label();
+            _lblPresetHint.Text = "Önizleme yüklenir; uygulamak için 'Listeyi Kaydet'e basın.";
+            _lblPresetHint.ForeColor = ThemeMuted;
+            _lblPresetHint.Font = new Font("Segoe UI", 8.0F, FontStyle.Regular);
+            _lblPresetHint.Location = new Point(_btnPresetTurkiyeGenel.Right + Dpi(10), Dpi(41));
+            _lblPresetHint.Size = new Size(Math.Max(Dpi(120), editorToolbar.Width - _btnPresetTurkiyeGenel.Right - Dpi(12)), Dpi(18));
+            _lblPresetHint.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+            _lblPresetHint.AutoEllipsis = true;
+            _lblPresetHint.BackColor = Color.Transparent;
 
+            _lblWhitelistInfo = new Label();
+            _lblWhitelistInfo.Text = "Banka, e-Devlet ve oyun koruma siteleri bu listededir; bu sitelere hiçbir müdahale yapılmaz.";
+            _lblWhitelistInfo.ForeColor = ThemeMuted;
+            _lblWhitelistInfo.Font = new Font("Segoe UI", 8.25F, FontStyle.Regular);
+            _lblWhitelistInfo.Location = new Point(0, Dpi(40));
+            _lblWhitelistInfo.Size = new Size(editorToolbar.Width, Dpi(20));
+            _lblWhitelistInfo.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+            _lblWhitelistInfo.AutoEllipsis = true;
+            _lblWhitelistInfo.Visible = false;
+            _lblWhitelistInfo.BackColor = Color.Transparent;
+
+            editorToolbar.Controls.Add(_btnEditBlacklist);
+            editorToolbar.Controls.Add(_btnEditWhitelist);
             editorToolbar.Controls.Add(_lblDomainCount);
             editorToolbar.Controls.Add(_btnReloadList);
             editorToolbar.Controls.Add(_btnSaveList);
-            editorToolbar.Controls.Add(lblPresets);
+            editorToolbar.Controls.Add(_lblPresets);
             editorToolbar.Controls.Add(_btnPresetRobloxDiscord);
             editorToolbar.Controls.Add(_btnPresetRobloxOnly);
             editorToolbar.Controls.Add(_btnPresetDiscordOnly);
             editorToolbar.Controls.Add(_btnPresetTurkiyeGenel);
-            editorToolbar.Controls.Add(lblPresetHint);
+            editorToolbar.Controls.Add(_lblPresetHint);
+            editorToolbar.Controls.Add(_lblWhitelistInfo);
+
+            Panel quickAddBar = new Panel();
+            quickAddBar.Dock = DockStyle.Top;
+            quickAddBar.Width = Dpi(860);
+            quickAddBar.Height = Dpi(34);
+            quickAddBar.BackColor = ThemeSurface;
+
+            _txtQuickAddDomain = new TextBox();
+            _txtQuickAddDomain.Location = new Point(0, Dpi(4));
+            _txtQuickAddDomain.Width = Dpi(250);
+            _txtQuickAddDomain.BorderStyle = BorderStyle.FixedSingle;
+            _txtQuickAddDomain.BackColor = ThemeInputBg;
+            _txtQuickAddDomain.ForeColor = ThemeText;
+            _txtQuickAddDomain.Font = new Font("Consolas", 9.0F, FontStyle.Regular);
+            _txtQuickAddDomain.Anchor = AnchorStyles.Top | AnchorStyles.Left;
+
+            _btnQuickAddDomain = CreateActionButton("+ Site Ekle", ThemeBlue, 96, 26);
+            _btnQuickAddDomain.Font = new Font("Segoe UI", 8.5F, FontStyle.Bold);
+            _btnQuickAddDomain.Location = new Point(_txtQuickAddDomain.Right + Dpi(6), Dpi(3));
+            _btnQuickAddDomain.Anchor = AnchorStyles.Top | AnchorStyles.Left;
+
+            _lblSearchMatch = new Label();
+            _lblSearchMatch.Text = "0 satır";
+            _lblSearchMatch.ForeColor = ThemeMuted;
+            _lblSearchMatch.Font = new Font("Segoe UI", 8.25F, FontStyle.Regular);
+            _lblSearchMatch.AutoSize = false;
+            _lblSearchMatch.Size = new Size(Dpi(72), Dpi(22));
+            _lblSearchMatch.TextAlign = ContentAlignment.MiddleRight;
+            _lblSearchMatch.Location = new Point(quickAddBar.Width - _lblSearchMatch.Width, Dpi(5));
+            _lblSearchMatch.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            _lblSearchMatch.BackColor = Color.Transparent;
+
+            _txtSearchDomain = new TextBox();
+            _txtSearchDomain.Width = Dpi(180);
+            _txtSearchDomain.Location = new Point(_lblSearchMatch.Left - Dpi(6) - _txtSearchDomain.Width, Dpi(4));
+            _txtSearchDomain.BorderStyle = BorderStyle.FixedSingle;
+            _txtSearchDomain.BackColor = ThemeInputBg;
+            _txtSearchDomain.ForeColor = ThemeText;
+            _txtSearchDomain.Font = new Font("Consolas", 9.0F, FontStyle.Regular);
+            _txtSearchDomain.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+
+            Label lblSearch = new Label();
+            lblSearch.Text = "Ara:";
+            lblSearch.ForeColor = ThemeMuted;
+            lblSearch.Font = new Font("Segoe UI", 8.5F, FontStyle.Bold);
+            lblSearch.AutoSize = true;
+            lblSearch.Location = new Point(_txtSearchDomain.Left - Dpi(6) - lblSearch.PreferredWidth, Dpi(7));
+            lblSearch.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            lblSearch.BackColor = Color.Transparent;
+
+            quickAddBar.Controls.Add(_txtQuickAddDomain);
+            quickAddBar.Controls.Add(_btnQuickAddDomain);
+            quickAddBar.Controls.Add(lblSearch);
+            quickAddBar.Controls.Add(_txtSearchDomain);
+            quickAddBar.Controls.Add(_lblSearchMatch);
 
             CardPanel editorFrame = new CardPanel();
             editorFrame.Dock = DockStyle.Fill;
@@ -1517,6 +2288,7 @@ namespace RobloxDPITurbo
             _txtDomainList.Multiline = true;
             _txtDomainList.AcceptsReturn = true;
             _txtDomainList.WordWrap = false;
+            _txtDomainList.HideSelection = false;
             _txtDomainList.ScrollBars = ScrollBars.Both;
             _txtDomainList.BorderStyle = BorderStyle.None;
             _txtDomainList.BackColor = ThemeInputBg;
@@ -1526,11 +2298,35 @@ namespace RobloxDPITurbo
             editorFrame.Controls.Add(_txtDomainList);
 
             editorSection.Controls.Add(editorFrame);
+            editorSection.Controls.Add(quickAddBar);
             editorSection.Controls.Add(editorToolbar);
 
             panel.Controls.Add(editorSection);
             panel.Controls.Add(spacer);
             panel.Controls.Add(settingsCard);
+
+            bool adjustingEditorHeight = false;
+            panel.SizeChanged += delegate(object sender, EventArgs e)
+            {
+                if (adjustingEditorHeight || panel.ClientSize.Height <= 0)
+                {
+                    return;
+                }
+
+                int targetEditorH = Math.Max(Dpi(250), panel.ClientSize.Height - settingsCard.Height - spacer.Height);
+                if (editorSection.Height != targetEditorH)
+                {
+                    adjustingEditorHeight = true;
+                    try
+                    {
+                        editorSection.Height = targetEditorH;
+                    }
+                    finally
+                    {
+                        adjustingEditorHeight = false;
+                    }
+                }
+            };
 
             return panel;
         }
@@ -1538,6 +2334,7 @@ namespace RobloxDPITurbo
         private static CheckBox CreateSettingsCheckBox(string text, bool defaultChecked)
         {
             CheckBox chk = new CheckBox();
+            chk.UseMnemonic = false;
             chk.Text = text;
             chk.ForeColor = ThemeText;
             chk.Font = new Font("Segoe UI", 8.75F, FontStyle.Regular);
@@ -1579,14 +2376,17 @@ namespace RobloxDPITurbo
                     e.Graphics.FillRectangle(bgBrush, e.Bounds);
                 }
 
-                string itemText = box.GetItemText(box.Items[e.Index]);
+                ProfileOption profOpt = box.Items[e.Index] as ProfileOption;
+                string itemText = (isEdit && profOpt != null)
+                    ? profOpt.ShortName
+                    : box.GetItemText(box.Items[e.Index]);
                 TextRenderer.DrawText(
                     e.Graphics,
                     itemText,
                     box.Font,
                     new Rectangle(e.Bounds.X + 6, e.Bounds.Y, e.Bounds.Width - 10, e.Bounds.Height),
                     fg,
-                    TextFormatFlags.VerticalCenter | TextFormatFlags.Left | TextFormatFlags.EndEllipsis);
+                    TextFormatFlags.VerticalCenter | TextFormatFlags.Left | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
             };
 
             return cbo;
@@ -1595,6 +2395,7 @@ namespace RobloxDPITurbo
         private Button CreateActionButton(string text, Color backColor, int minLogicalWidth, int logicalHeight)
         {
             Button btn = new Button();
+            btn.UseMnemonic = false;
             btn.Font = new Font("Segoe UI", 9.0F, FontStyle.Bold);
             btn.Text = text;
             btn.Size = new Size(MeasureButtonWidth(text, btn.Font, minLogicalWidth, 24), Dpi(logicalHeight));
@@ -1619,15 +2420,37 @@ namespace RobloxDPITurbo
             itemShow.Font = new Font("Segoe UI", 9.25F, FontStyle.Bold);
             itemShow.Click += delegate(object sender, EventArgs e) { ShowFromTray(); };
 
+            _trayPingInfoItem = new ToolStripMenuItem("Anlık Ping: Ölçülüyor...");
+            _trayPingInfoItem.Enabled = false;
+
+            _trayServerInfoItem = new ToolStripMenuItem("Oyun Sunucusu: Bekleniyor...");
+            _trayServerInfoItem.Enabled = false;
+
             _trayToggleItem = new ToolStripMenuItem("Motoru Başlat");
             _trayToggleItem.Click += delegate(object sender, EventArgs e) { ToggleEngine(true); };
 
-            _trayWizardItem = new ToolStripMenuItem("✨ En Hafif Ayarı Otomatik Bul");
+            _trayRestartItem = new ToolStripMenuItem("🔄 Motoru Yeniden Başlat");
+            _trayRestartItem.Click += delegate(object sender, EventArgs e) { RestartEngineQuick(); };
+
+            _trayWizardItem = new ToolStripMenuItem("✨ En Hafif Ayarı Bul");
             _trayWizardItem.Click += delegate(object sender, EventArgs e)
             {
                 ShowFromTray();
+                if (_isCompactMode)
+                {
+                    ApplyCompactMode(false);
+                }
                 SelectTab(3);
                 RunStrategyFinderAsync();
+            };
+
+            _trayOverlayItem = new ToolStripMenuItem("Oyun İçi Mini Ping Çubuğu (Ctrl+Shift+O)");
+            _trayOverlayItem.Click += delegate(object sender, EventArgs e)
+            {
+                if (_chkMiniOverlay != null)
+                {
+                    _chkMiniOverlay.Checked = !_chkMiniOverlay.Checked;
+                }
             };
 
             _trayProfileMenu = new ToolStripMenuItem("Çalışma Profili");
@@ -1635,7 +2458,7 @@ namespace RobloxDPITurbo
             for (int i = 0; i < _cboProfile.Items.Count; i++)
             {
                 int capturedIndex = i;
-                ToolStripMenuItem sub = new ToolStripMenuItem(_cboProfile.Items[i].ToString());
+                ToolStripMenuItem sub = new ToolStripMenuItem(_cboProfile.Items[i].ToString().Replace("&", "&&"));
                 sub.Click += delegate(object sender, EventArgs e)
                 {
                     if (capturedIndex >= 0 && capturedIndex < _cboProfile.Items.Count)
@@ -1650,10 +2473,10 @@ namespace RobloxDPITurbo
             ConfigureDarkSubmenuDropDown(_trayDnsMenu);
             RebuildTrayDnsSubmenu();
 
-            ToolStripMenuItem itemDns = new ToolStripMenuItem("DNS Önbelleğini Temizle & Isıt");
+            ToolStripMenuItem itemDns = new ToolStripMenuItem("İnternet Önbelleğini Yenile");
             itemDns.Click += delegate(object sender, EventArgs e) { RunDnsFlushAndPrewarm(); };
 
-            _trayUpdateItem = new ToolStripMenuItem("Güncellemeleri Kontrol Et");
+            _trayUpdateItem = new ToolStripMenuItem("Güncelleme Kontrolü");
             _trayUpdateItem.Click += delegate(object sender, EventArgs e) { RunUpdateCheckAsync(true); };
 
             ToolStripMenuItem itemExit = new ToolStripMenuItem("Tamamen Çıkış");
@@ -1661,8 +2484,14 @@ namespace RobloxDPITurbo
             itemExit.Click += delegate(object sender, EventArgs e) { ExitApplication(); };
 
             _trayMenu.Items.Add(itemShow);
+            _trayMenu.Items.Add(new ToolStripSeparator());
+            _trayMenu.Items.Add(_trayPingInfoItem);
+            _trayMenu.Items.Add(_trayServerInfoItem);
+            _trayMenu.Items.Add(new ToolStripSeparator());
             _trayMenu.Items.Add(_trayToggleItem);
+            _trayMenu.Items.Add(_trayRestartItem);
             _trayMenu.Items.Add(_trayWizardItem);
+            _trayMenu.Items.Add(_trayOverlayItem);
             _trayMenu.Items.Add(new ToolStripSeparator());
             _trayMenu.Items.Add(_trayProfileMenu);
             _trayMenu.Items.Add(_trayDnsMenu);
@@ -1674,6 +2503,11 @@ namespace RobloxDPITurbo
             _trayMenu.Opening += delegate(object sender, System.ComponentModel.CancelEventArgs e)
             {
                 SyncTraySelectionMenus();
+                if (!IsSilentGameModeSuppressed())
+                {
+                    TriggerBackgroundCdnPing();
+                    TriggerBackgroundRobloxServerCheck();
+                }
             };
 
             _trayStatusIcon = AppIcon.CreateStatusShieldIcon(false);
@@ -1752,6 +2586,41 @@ namespace RobloxDPITurbo
                     }
                 }
             }
+
+            if (_trayOverlayItem != null && _chkMiniOverlay != null)
+            {
+                _trayOverlayItem.Checked = _chkMiniOverlay.Checked;
+            }
+
+            if (_trayRestartItem != null)
+            {
+                _trayRestartItem.Enabled = !_strategyRunning;
+            }
+
+            UpdateTrayInfoItems();
+        }
+
+        private void UpdateTrayInfoItems()
+        {
+            if (_trayPingInfoItem != null)
+            {
+                _trayPingInfoItem.Text = string.Format("Anlık Ping: {0} ({1})", _lastPingDisplayText, GetSelectedDnsDisplayShort());
+            }
+
+            if (_trayServerInfoItem != null)
+            {
+                if (_lastRobloxServerInfo != null && _lastRobloxServerInfo.Found)
+                {
+                    string prefix = _lastRobloxServerInfo.IsHighPingWarning ? "Oyun Sunucusu: ⚠ " : "Oyun Sunucusu: ";
+                    _trayServerInfoItem.Text = _lastRobloxServerInfo.PingMs.HasValue
+                        ? string.Format("{0}{1} ({2} ms)", prefix, _lastRobloxServerInfo.RegionName, _lastRobloxServerInfo.PingMs.Value)
+                        : string.Format("{0}{1}", prefix, _lastRobloxServerInfo.RegionName);
+                }
+                else
+                {
+                    _trayServerInfoItem.Text = "Oyun Sunucusu: Bekleniyor...";
+                }
+            }
         }
 
         private void UpdateTrayStatusIcon(bool isRunning)
@@ -1800,12 +2669,36 @@ namespace RobloxDPITurbo
 
         private void BindEvents()
         {
+            _btnCompactToggle.Click += delegate(object sender, EventArgs e)
+            {
+                ApplyCompactMode(true);
+                SavePreferences();
+            };
+            _btnCompactAdvanced.Click += delegate(object sender, EventArgs e)
+            {
+                ApplyCompactMode(false);
+                SavePreferences();
+            };
+            _btnCompactExit.Click += delegate(object sender, EventArgs e) { HideToTray(); };
+            _btnCompactStartStop.Click += delegate(object sender, EventArgs e) { ToggleEngine(false); };
+            _btnCompactWizard.Click += delegate(object sender, EventArgs e)
+            {
+                if (_isCompactMode && !_strategyRunning)
+                {
+                    ApplyCompactMode(false);
+                    SavePreferences();
+                }
+                SelectTab(3);
+                RunStrategyFinderAsync();
+            };
+
             _btnQuickWizard.Click += delegate(object sender, EventArgs e)
             {
                 SelectTab(3);
                 RunStrategyFinderAsync();
             };
             _btnStartStop.Click += delegate(object sender, EventArgs e) { ToggleEngine(false); };
+            _btnExitApp.Click += delegate(object sender, EventArgs e) { HideToTray(); };
             _btnCustomDns.Click += delegate(object sender, EventArgs e) { PromptCustomDnsDialog(); };
 
             _btnTabLog.Click += delegate(object sender, EventArgs e) { SelectTab(0); };
@@ -1825,6 +2718,7 @@ namespace RobloxDPITurbo
             _btnRunDiagnostics.Click += delegate(object sender, EventArgs e) { RunDiagnosticsAsync(); };
             _btnRunRegionPing.Click += delegate(object sender, EventArgs e) { RunRegionPingAsync(); };
             _btnStrategyFinder.Click += delegate(object sender, EventArgs e) { RunStrategyFinderAsync(); };
+            _btnServerHistory.Click += delegate(object sender, EventArgs e) { ShowServerHistoryInGrid(); };
             _chkStopOnFirstPass.CheckedChanged += delegate(object sender, EventArgs e)
             {
                 if (!_isInitializing)
@@ -1840,9 +2734,42 @@ namespace RobloxDPITurbo
             _btnExportProfile.Click += delegate(object sender, EventArgs e) { ExportProfileToFile(); };
             _btnImportProfile.Click += delegate(object sender, EventArgs e) { ImportProfileFromFile(); };
 
+            _btnEditBlacklist.Click += delegate(object sender, EventArgs e)
+            {
+                if (_editingWhitelist)
+                {
+                    _editingWhitelist = false;
+                    UpdateEditorModeButtons();
+                    LoadDomainList(false);
+                }
+            };
+            _btnEditWhitelist.Click += delegate(object sender, EventArgs e)
+            {
+                if (!_editingWhitelist)
+                {
+                    _editingWhitelist = true;
+                    UpdateEditorModeButtons();
+                    LoadDomainList(false);
+                }
+            };
             _btnSaveList.Click += delegate(object sender, EventArgs e) { SaveDomainList(); };
             _btnReloadList.Click += delegate(object sender, EventArgs e) { LoadDomainList(true); };
-            _txtDomainList.TextChanged += delegate(object sender, EventArgs e) { UpdateDomainCountLabel(); };
+            _txtDomainList.TextChanged += delegate(object sender, EventArgs e)
+            {
+                UpdateDomainCountLabel();
+                UpdateDomainSearchMatches(false);
+            };
+            _btnQuickAddDomain.Click += delegate(object sender, EventArgs e) { PerformQuickAddDomain(); };
+            _txtQuickAddDomain.KeyDown += delegate(object sender, KeyEventArgs e)
+            {
+                if (e.KeyCode == Keys.Enter)
+                {
+                    e.SuppressKeyPress = true;
+                    e.Handled = true;
+                    PerformQuickAddDomain();
+                }
+            };
+            _txtSearchDomain.TextChanged += delegate(object sender, EventArgs e) { UpdateDomainSearchMatches(true); };
 
             _btnPresetRobloxDiscord.Click += delegate(object sender, EventArgs e) { ApplyDomainPreset(0); };
             _btnPresetRobloxOnly.Click += delegate(object sender, EventArgs e) { ApplyDomainPreset(1); };
@@ -1852,17 +2779,32 @@ namespace RobloxDPITurbo
             _cboProfile.SelectedIndexChanged += OnConfigSelectionChanged;
             _cboDns.SelectedIndexChanged += OnConfigSelectionChanged;
             _chkAutoStart.CheckedChanged += OnAutoStartCheckedChanged;
-            _chkMinimizeToTray.CheckedChanged += delegate(object sender, EventArgs e)
+            _chkBlockQuic.CheckedChanged += OnEngineProtectionOptionChanged;
+            _chkEnableWhitelist.CheckedChanged += OnEngineProtectionOptionChanged;
+            _chkAutoHeal.CheckedChanged += delegate(object sender, EventArgs e)
             {
                 if (!_isInitializing)
                 {
                     SavePreferences();
                 }
             };
-            _chkBlockIpv6Dns.CheckedChanged += OnEngineProtectionOptionChanged;
-            _chkDiscordRtcFix.CheckedChanged += OnEngineProtectionOptionChanged;
-            _chkBlockQuic.CheckedChanged += OnEngineProtectionOptionChanged;
+            _chkMiniOverlay.CheckedChanged += OnMiniOverlayCheckedChanged;
+            _chkSoundFeedback.CheckedChanged += delegate(object sender, EventArgs e)
+            {
+                if (!_isInitializing)
+                {
+                    SavePreferences();
+                }
+            };
             _chkGameMode.CheckedChanged += OnGameModeCheckedChanged;
+            _chkGameModeAutoStop.CheckedChanged += delegate(object sender, EventArgs e)
+            {
+                _gameAbsentTicks = 0;
+                if (!_isInitializing)
+                {
+                    SavePreferences();
+                }
+            };
 
             _engine.OnLog += Engine_OnLog;
             _engine.OnSniDetected += Engine_OnSniDetected;
@@ -1875,11 +2817,15 @@ namespace RobloxDPITurbo
             _pingTimer.Interval = 10000;
             _pingTimer.Tick += delegate(object sender, EventArgs e)
             {
+                if (IsSilentGameModeSuppressed())
+                {
+                    return;
+                }
                 if (this.Visible && this.WindowState != FormWindowState.Minimized)
                 {
                     TriggerBackgroundCdnPing();
-                    TriggerBackgroundRobloxServerCheck();
                 }
+                TriggerBackgroundRobloxServerCheck();
             };
 
             _gameDetectTimer = new System.Windows.Forms.Timer();
@@ -1895,22 +2841,68 @@ namespace RobloxDPITurbo
         {
             _uiTimer.Start();
             _pingTimer.Start();
+            SubscribeNetworkWatchdog();
 
             if (_chkGameMode.Checked)
             {
                 _gameDetectTimer.Start();
             }
 
+            if (_chkMiniOverlay != null && _chkMiniOverlay.Checked)
+            {
+                SetMiniOverlayVisible(true);
+            }
+
             QueueLog("[BİLGİ] VeloDPI v" + AppVersion + " Akıllı Kademeli Motor başlatıldı.");
-            QueueLog("[BİLGİ] Alan adı listesi: " + RelativeBlacklistDisplay + " | Global Kısayol: Ctrl+Shift+D");
+            QueueLog("[BİLGİ] Alan adı listesi: " + RelativeBlacklistDisplay + " | Kısayollar: Ctrl+Shift+D, Ctrl+Shift+O");
+
+            Task.Run(delegate
+            {
+                try
+                {
+                    string healthMsg = NetworkTools.RunStartupHealthCleanup();
+                    if (!string.IsNullOrEmpty(healthMsg))
+                    {
+                        QueueLog("[SAĞLIK] " + healthMsg);
+                    }
+                }
+                catch
+                {
+                }
+            });
 
             TriggerBackgroundCdnPing();
             TriggerBackgroundRobloxServerCheck();
 
             if (_isAutoStart)
             {
-                QueueLog("[OTO-BAŞLAT] --autostart parametresi algılandı; motor otomatik başlatılıyor...");
+                QueueLog("[OTO-BAŞLAT] Sistem açılışında otomatik başlatma algılandı; kayıtlı ayarlarınızla motor başlatılıyor...");
                 ToggleEngine(true);
+                if (!_engine.IsRunning)
+                {
+                    Task.Run(delegate
+                    {
+                        Thread.Sleep(4000);
+                        if (this.IsDisposed || !this.IsHandleCreated || _engine.IsRunning)
+                        {
+                            return;
+                        }
+                        try
+                        {
+                            this.BeginInvoke(new Action(delegate
+                            {
+                                if (!this.IsDisposed && !_engine.IsRunning)
+                                {
+                                    QueueLog("[OTO-BAŞLAT] Açılış sonrası otomatik yeniden deneniyor...");
+                                    ToggleEngine(true);
+                                }
+                            }));
+                        }
+                        catch
+                        {
+                        }
+                    });
+                }
             }
         }
 
@@ -1923,37 +2915,316 @@ namespace RobloxDPITurbo
             }
         }
 
+        private void HideToTray()
+        {
+            this.Hide();
+            this.ShowInTaskbar = false;
+            SyncEnginePacketLogSuppression();
+
+            if (!_trayTipShown && _notifyIcon != null)
+            {
+                _trayTipShown = true;
+                _notifyIcon.ShowBalloonTip(
+                    2500,
+                    "VeloDPI",
+                    "Uygulama sağ alt sistem tepsisinde çalışmaya devam ediyor (Kısayol: Ctrl+Shift+D).",
+                    ToolTipIcon.Info);
+            }
+        }
+
         private void MainForm_FormClosing(object sender, FormClosingEventArgs e)
         {
-            if (!_forceExit && e.CloseReason == CloseReason.UserClosing && _chkMinimizeToTray.Checked)
-            {
-                e.Cancel = true;
-                this.Hide();
-                this.ShowInTaskbar = false;
+            ShutdownAndCleanup();
+        }
 
-                if (!_trayTipShown && _notifyIcon != null)
-                {
-                    _trayTipShown = true;
-                    _notifyIcon.ShowBalloonTip(
-                        2500,
-                        "VeloDPI",
-                        "Uygulama sistem tepsisinde çalışmaya devam ediyor (Kısayol: Ctrl+Shift+D).",
-                        ToolTipIcon.Info);
-                }
+        private void SubscribeNetworkWatchdog()
+        {
+            if (_networkEventsSubscribed)
+            {
                 return;
             }
 
-            ShutdownAndCleanup();
+            try
+            {
+                NetworkChange.NetworkAddressChanged += OnSystemNetworkAddressChanged;
+                NetworkChange.NetworkAvailabilityChanged += OnSystemNetworkAvailabilityChanged;
+                _networkEventsSubscribed = true;
+            }
+            catch
+            {
+                _networkEventsSubscribed = false;
+            }
+        }
+
+        private void UnsubscribeNetworkWatchdog()
+        {
+            if (!_networkEventsSubscribed)
+            {
+                return;
+            }
+
+            try
+            {
+                NetworkChange.NetworkAddressChanged -= OnSystemNetworkAddressChanged;
+                NetworkChange.NetworkAvailabilityChanged -= OnSystemNetworkAvailabilityChanged;
+            }
+            catch
+            {
+            }
+            finally
+            {
+                _networkEventsSubscribed = false;
+            }
+        }
+
+        private void OnSystemNetworkAddressChanged(object sender, EventArgs e)
+        {
+            bool isAvailable = false;
+            try
+            {
+                isAvailable = NetworkInterface.GetIsNetworkAvailable();
+            }
+            catch
+            {
+                isAvailable = false;
+            }
+            TriggerAutoHealOnNetworkChange(isAvailable);
+        }
+
+        private void OnSystemNetworkAvailabilityChanged(object sender, NetworkAvailabilityEventArgs e)
+        {
+            bool isAvailable = e != null && e.IsAvailable;
+            TriggerAutoHealOnNetworkChange(isAvailable);
+        }
+
+        private void TriggerAutoHealOnNetworkChange(bool isNetworkAvailable)
+        {
+            if (this.IsDisposed || !this.IsHandleCreated)
+            {
+                return;
+            }
+
+            try
+            {
+                this.BeginInvoke(new Action(delegate
+                {
+                    HandleNetworkWatchdogEvent(isNetworkAvailable);
+                }));
+            }
+            catch
+            {
+            }
+        }
+
+        private void HandleNetworkWatchdogEvent(bool isNetworkAvailable)
+        {
+            if (this.IsDisposed)
+            {
+                return;
+            }
+
+            string nextFingerprint = SafeGetNetworkFingerprint();
+            bool fingerprintChanged = !string.IsNullOrEmpty(nextFingerprint) &&
+                                      !string.Equals(nextFingerprint, _currentNetFingerprint, StringComparison.OrdinalIgnoreCase);
+            _currentNetFingerprint = nextFingerprint;
+
+            NetworkProfileEntry savedEntry;
+            if (fingerprintChanged && _networkProfiles.TryGetValue(_currentNetFingerprint, out savedEntry) && savedEntry != null)
+            {
+                ApplyNetworkProfileEntry(savedEntry);
+                QueueLog("[AĞ HAFIZASI] Yeni ağ algılandı; kayıtlı en iyi profil uygulandı.");
+                if (_engine.IsRunning)
+                {
+                    TryExportWarmDohCache();
+                    _engine.Stop();
+                    StartEngineInternal(true);
+                }
+            }
+
+            if (_chkAutoHeal == null || !_chkAutoHeal.Checked || !_engine.IsRunning)
+            {
+                return;
+            }
+
+            DateTime nowUtc = DateTime.UtcNow;
+            if (_lastAutoHealUtc != DateTime.MinValue && (nowUtc - _lastAutoHealUtc).TotalSeconds < 5.0)
+            {
+                return;
+            }
+            _lastAutoHealUtc = nowUtc;
+
+            NetworkTools.FlushDnsCacheFast();
+            _engine.ClearDohCache();
+            QueueLog("[OTO-ONARIM] Ağ değişikliği algılandı; DNS/DoH önbelleği yenilendi.");
+
+            if (isNetworkAvailable)
+            {
+                DnsOption dnsOpt = GetSelectedDnsOption();
+                string dnsEndpoint = dnsOpt != null ? dnsOpt.EndpointString : "1.1.1.1";
+                bool useDoh = dnsOpt != null && dnsOpt.UseDohProxy;
+                NetworkTools.PrewarmRobloxDnsAsync(dnsEndpoint, useDoh, null);
+                TriggerBackgroundCdnPing();
+                SchedulePostReconnectProbe();
+            }
+        }
+
+        private void SchedulePostReconnectProbe()
+        {
+            int token = Interlocked.Increment(ref _reconnectProbeToken);
+            Task.Run(delegate
+            {
+                try
+                {
+                    Thread.Sleep(1500);
+                    if (Volatile.Read(ref _reconnectProbeToken) != token || !_engine.IsRunning || this.IsDisposed)
+                    {
+                        return;
+                    }
+
+                    if (QuickCheckHttpsConnectivity())
+                    {
+                        return;
+                    }
+
+                    Thread.Sleep(4000);
+                    if (Volatile.Read(ref _reconnectProbeToken) != token || !_engine.IsRunning || this.IsDisposed)
+                    {
+                        return;
+                    }
+
+                    if (QuickCheckHttpsConnectivity())
+                    {
+                        return;
+                    }
+
+                    if (this.IsDisposed || !this.IsHandleCreated)
+                    {
+                        return;
+                    }
+
+                    this.BeginInvoke(new Action(delegate
+                    {
+                        if (this.IsDisposed ||
+                            Volatile.Read(ref _reconnectProbeToken) != token ||
+                            _chkAutoHeal == null ||
+                            !_chkAutoHeal.Checked ||
+                            !_engine.IsRunning)
+                        {
+                            return;
+                        }
+                        TryAutoEscalateOneTier();
+                    }));
+                }
+                catch
+                {
+                }
+            });
+        }
+
+        private static bool QuickCheckHttpsConnectivity()
+        {
+            return NetworkTools.QuickCheckHttpsConnectivity(2500);
+        }
+
+        private void TryAutoEscalateOneTier()
+        {
+            DpiMode curMode = GetSelectedMode();
+            DnsOption curDns = GetSelectedDnsOption();
+            bool curUseDoh = curDns != null && curDns.UseDohProxy;
+
+            DpiMode nextMode = curMode;
+            bool switchToCloudflareDoh = false;
+            bool enableQuicBlock = _chkBlockQuic != null && _chkBlockQuic.Checked;
+            string desc;
+
+            if (curMode == DpiMode.FilteredRobloxDiscord)
+            {
+                nextMode = DpiMode.PureFragmentation;
+                desc = "Hafif & Hızlı (%0 Kayıp)";
+            }
+            else if (curMode == DpiMode.PureFragmentation || curMode == DpiMode.ClassicFixedTtl5)
+            {
+                nextMode = DpiMode.ZeroStutterAutoTtl;
+                enableQuicBlock = true;
+                desc = "Akıllı Dengeli (Önerilen)";
+            }
+            else if (curMode == DpiMode.ZeroStutterAutoTtl)
+            {
+                nextMode = DpiMode.SuperonlineBadSeq;
+                enableQuicBlock = true;
+                desc = "Tam Güç (Katı ISS)";
+            }
+            else if (curMode == DpiMode.SuperonlineBadSeq && !curUseDoh)
+            {
+                nextMode = DpiMode.SuperonlineBadSeq;
+                switchToCloudflareDoh = true;
+                enableQuicBlock = true;
+                desc = "Maksimum Kalkan (Tam Güç + Şifreli DoH)";
+            }
+            else
+            {
+                QueueLog("[OTO-YÜKSELTME] Bağlantı doğrulanamadı; zaten en yüksek koruma kademesi aktif.");
+                return;
+            }
+
+            _isInitializing = true;
+            try
+            {
+                int profIdx = FindProfileComboIndex(nextMode);
+                if (profIdx >= 0)
+                {
+                    _cboProfile.SelectedIndex = profIdx;
+                }
+                if (switchToCloudflareDoh)
+                {
+                    int dohIdx = SelectDnsOptionFromStrategy("1.1.1.1", true, "https://1.1.1.1/dns-query");
+                    if (dohIdx >= 0)
+                    {
+                        _cboDns.SelectedIndex = dohIdx;
+                    }
+                }
+                if (_chkBlockQuic != null)
+                {
+                    _chkBlockQuic.Checked = enableQuicBlock;
+                }
+            }
+            finally
+            {
+                _isInitializing = false;
+            }
+
+            SavePreferences();
+            SyncTraySelectionMenus();
+            UpdateProfileTooltip();
+            UpdateSniSubtitleLabel();
+            SyncCompactViewLabels();
+
+            string msg = string.Format("Erişim doğrulanamadı; otomatik üst kademeye geçildi: {0}", desc);
+            QueueLog("[OTO-YÜKSELTME] " + msg);
+            PlayFeedbackSound();
+
+            if (_engine.IsRunning)
+            {
+                TryExportWarmDohCache();
+                _engine.Stop();
+                StartEngineInternal(true);
+            }
+
+            if ((!this.Visible || this.WindowState == FormWindowState.Minimized) && _notifyIcon != null)
+            {
+                _notifyIcon.ShowBalloonTip(3500, "VeloDPI — Otomatik Yükseltme", msg, ToolTipIcon.Warning);
+            }
         }
 
         private void ExitApplication()
         {
-            _forceExit = true;
             this.Close();
         }
 
         private void ShutdownAndCleanup()
         {
+            Interlocked.Increment(ref _reconnectProbeToken);
+            UnsubscribeNetworkWatchdog();
             UnregisterGlobalHotkey();
 
             try
@@ -1977,6 +3248,7 @@ namespace RobloxDPITurbo
 
             try
             {
+                TryExportWarmDohCache();
                 if (_engine.IsRunning)
                 {
                     _engine.Stop();
@@ -1985,6 +3257,22 @@ namespace RobloxDPITurbo
             }
             catch
             {
+            }
+
+            if (_miniOverlay != null)
+            {
+                try
+                {
+                    if (!_miniOverlay.IsDisposed)
+                    {
+                        _miniOverlay.Close();
+                        _miniOverlay.Dispose();
+                    }
+                }
+                catch
+                {
+                }
+                _miniOverlay = null;
             }
 
             try
@@ -2027,8 +3315,9 @@ namespace RobloxDPITurbo
             }
             this.BringToFront();
             this.Activate();
+            SyncEnginePacketLogSuppression();
             FlushLogQueue();
-            RefreshTelemetryNow();
+            RefreshTelemetryNow(true);
             TriggerBackgroundCdnPing();
             TriggerBackgroundRobloxServerCheck();
         }
@@ -2067,21 +3356,35 @@ namespace RobloxDPITurbo
 
         private string GetSelectedModeShortLabel()
         {
+            ProfileOption opt = _cboProfile.SelectedItem as ProfileOption;
+            if (opt != null && !string.IsNullOrEmpty(opt.ShortName))
+            {
+                return opt.ShortName;
+            }
             DpiMode mode = GetSelectedMode();
             switch (mode)
             {
                 case DpiMode.ZeroStutterAutoTtl:
-                    return "Auto-TTL";
+                    return "Akıllı Dengeli (Önerilen)";
                 case DpiMode.PureFragmentation:
-                    return "Saf Parçalama";
+                    return "Hafif & Hızlı (%0 Kayıp)";
                 case DpiMode.ClassicFixedTtl5:
-                    return "Klasik TTL=5";
+                    return "Klasik Uyumluluk";
                 case DpiMode.FilteredRobloxDiscord:
-                    return "Roblox & Discord";
+                    return "Seçili Siteler (Liste Modu)";
                 case DpiMode.SuperonlineBadSeq:
-                    return "Superonline";
+                    return "Tam Güç (Katı ISS)";
                 default:
-                    return "Auto-TTL";
+                    return "Akıllı Dengeli (Önerilen)";
+            }
+        }
+
+        private void UpdateProfileTooltip()
+        {
+            ProfileOption opt = _cboProfile != null ? (_cboProfile.SelectedItem as ProfileOption) : null;
+            if (opt != null && !string.IsNullOrEmpty(opt.TooltipText))
+            {
+                SetToolTipIfChanged(_cboProfile, opt.ShortName + ": " + opt.TooltipText);
             }
         }
 
@@ -2129,6 +3432,8 @@ namespace RobloxDPITurbo
 
         private void PromptCustomDnsDialog()
         {
+            using (Font dlgFont = new Font("Segoe UI", 9.0F, FontStyle.Regular))
+            using (Font inputFont = new Font("Consolas", 10.0F, FontStyle.Regular))
             using (Form dlg = new Form())
             {
                 dlg.Text = "Özel DNS (IPv4:Port)";
@@ -2139,7 +3444,7 @@ namespace RobloxDPITurbo
                 dlg.ClientSize = new Size(Dpi(380), Dpi(168));
                 dlg.BackColor = ThemeSurface;
                 dlg.ForeColor = ThemeText;
-                dlg.Font = new Font("Segoe UI", 9.0F, FontStyle.Regular);
+                dlg.Font = dlgFont;
                 dlg.HandleCreated += delegate(object sender, EventArgs e)
                 {
                     ApplyDarkTitleBar(dlg.Handle);
@@ -2158,7 +3463,7 @@ namespace RobloxDPITurbo
                 txtInput.BackColor = ThemeInputBg;
                 txtInput.ForeColor = ThemeText;
                 txtInput.BorderStyle = BorderStyle.FixedSingle;
-                txtInput.Font = new Font("Consolas", 10.0F, FontStyle.Regular);
+                txtInput.Font = inputFont;
                 txtInput.Text = !string.IsNullOrEmpty(_customDnsSpec) ? _customDnsSpec : "1.0.0.1";
                 txtInput.SelectAll();
 
@@ -2248,13 +3553,21 @@ namespace RobloxDPITurbo
                 return;
             }
 
+            if (sender == _cboDns && _sparkPing != null)
+            {
+                _sparkPing.Reset();
+            }
+
             SavePreferences();
             SyncTraySelectionMenus();
+            UpdateProfileTooltip();
             UpdateSniSubtitleLabel();
+            SyncCompactViewLabels();
 
             if (_engine.IsRunning)
             {
                 QueueLog("[BİLGİ] Profil/DNS değişikliği algılandı; motor yeniden başlatılıyor...");
+                TryExportWarmDohCache();
                 _engine.Stop();
                 StartEngineInternal(false);
             }
@@ -2275,13 +3588,81 @@ namespace RobloxDPITurbo
             if (_engine.IsRunning)
             {
                 QueueLog("[BİLGİ] Ağ koruma seçeneği değiştirildi; motor yeniden başlatılıyor...");
+                TryExportWarmDohCache();
                 _engine.Stop();
                 StartEngineInternal(false);
             }
         }
 
+        private void OnMiniOverlayCheckedChanged(object sender, EventArgs e)
+        {
+            if (_isInitializing)
+            {
+                return;
+            }
+
+            bool wantShow = _chkMiniOverlay != null && _chkMiniOverlay.Checked;
+            SetMiniOverlayVisible(wantShow);
+            SavePreferences();
+            SyncTraySelectionMenus();
+        }
+
+        private void SetMiniOverlayVisible(bool visible)
+        {
+            try
+            {
+                if (visible)
+                {
+                    if (_miniOverlay == null || _miniOverlay.IsDisposed)
+                    {
+                        _miniOverlay = new MiniOverlayForm(_dpiScale);
+                    }
+                    SyncMiniOverlay();
+                    _miniOverlay.PositionTopRight();
+                    if (!_miniOverlay.Visible)
+                    {
+                        _miniOverlay.Show();
+                    }
+                }
+                else
+                {
+                    if (_miniOverlay != null && !_miniOverlay.IsDisposed)
+                    {
+                        _miniOverlay.Hide();
+                    }
+                }
+            }
+            catch
+            {
+            }
+        }
+
+        private void SyncMiniOverlay()
+        {
+            if (_miniOverlay == null || _miniOverlay.IsDisposed || !_miniOverlay.Visible)
+            {
+                return;
+            }
+
+            try
+            {
+                string regionText = (_lastRobloxServerInfo != null && _lastRobloxServerInfo.Found && !string.IsNullOrEmpty(_lastRobloxServerInfo.RegionName))
+                    ? _lastRobloxServerInfo.RegionName
+                    : "Hazır";
+                _miniOverlay.UpdateStatus(_visualRunning, _lastPingDisplayText, regionText);
+            }
+            catch
+            {
+            }
+        }
+
         private void OnGameModeCheckedChanged(object sender, EventArgs e)
         {
+            if (_chkGameModeAutoStop != null)
+            {
+                _chkGameModeAutoStop.Enabled = _chkGameMode.Checked;
+            }
+
             if (_isInitializing)
             {
                 return;
@@ -2289,28 +3670,62 @@ namespace RobloxDPITurbo
 
             SavePreferences();
             _gameAutoStartCooldownUtc = DateTime.MinValue;
+            _gameAbsentTicks = 0;
 
             if (_chkGameMode.Checked)
             {
                 _gameDetectTimer.Start();
-                QueueLog("[OYUN MODU] Roblox otomatik algılama etkinleştirildi (5 sn aralık).");
+                QueueLog("[OYUN MODU] Roblox / Discord otomatik algılama etkinleştirildi (5 sn aralık).");
                 CheckGameModeProcessAndStart();
             }
             else
             {
+                _startedByGameMode = false;
                 _gameDetectTimer.Stop();
-                QueueLog("[OYUN MODU] Roblox otomatik algılama devre dışı bırakıldı.");
+                QueueLog("[OYUN MODU] Roblox / Discord otomatik algılama devre dışı bırakıldı.");
             }
         }
 
         private void GameDetectTimer_Tick(object sender, EventArgs e)
         {
-            if (!_chkGameMode.Checked || _engine.IsRunning)
+            if (!_chkGameMode.Checked)
             {
+                _gameAbsentTicks = 0;
                 return;
             }
 
-            CheckGameModeProcessAndStart();
+            if (!_engine.IsRunning)
+            {
+                _gameAbsentTicks = 0;
+                CheckGameModeProcessAndStart();
+                return;
+            }
+
+            if (IsGameOrDiscordProcessRunning())
+            {
+                _gameAbsentTicks = 0;
+                return;
+            }
+
+            if (_startedByGameMode && _chkGameModeAutoStop.Checked)
+            {
+                _gameAbsentTicks++;
+                if (_gameAbsentTicks >= 3)
+                {
+                    _gameAbsentTicks = 0;
+                    _startedByGameMode = false;
+                    Interlocked.Increment(ref _reconnectProbeToken);
+                    TryExportWarmDohCache();
+                    _engine.Stop();
+                    QueueLog("[OYUN MODU] Roblox ve Discord kapandı; motor otomatik durduruluyor.");
+                    UpdateRunningVisualState(false);
+                    TriggerBackgroundCdnPing();
+                }
+            }
+            else
+            {
+                _gameAbsentTicks = 0;
+            }
         }
 
         private void CheckGameModeProcessAndStart()
@@ -2325,33 +3740,39 @@ namespace RobloxDPITurbo
                 return;
             }
 
-            if (!IsRobloxProcessRunning())
+            if (!IsGameOrDiscordProcessRunning())
             {
                 return;
             }
 
-            QueueLog("[OYUN MODU] Roblox işlemi algılandı; DPI motoru otomatik başlatılıyor...");
+            QueueLog("[OYUN MODU] Roblox/Discord işlemi algılandı; DPI motoru otomatik başlatılıyor...");
             StartEngineInternal(true);
             if (_engine.IsRunning)
             {
+                _startedByGameMode = true;
+                _gameAbsentTicks = 0;
                 if (_notifyIcon != null && (!this.Visible || this.WindowState == FormWindowState.Minimized))
                 {
                     _notifyIcon.ShowBalloonTip(
                         2500,
                         "VeloDPI — Oyun Modu",
-                        "Roblox algılandı; DPI motoru otomatik başlatıldı.",
+                        "Roblox/Discord algılandı; DPI motoru otomatik başlatıldı.",
                         ToolTipIcon.Info);
                 }
             }
             else
             {
+                _startedByGameMode = false;
                 _gameAutoStartCooldownUtc = DateTime.UtcNow.AddSeconds(60);
             }
         }
 
-        private static bool IsRobloxProcessRunning()
+        private static bool IsAnyProcessRunning(string[] names)
         {
-            string[] names = new string[] { "RobloxPlayerBeta", "RobloxStudioBeta" };
+            if (names == null)
+            {
+                return false;
+            }
             for (int n = 0; n < names.Length; n++)
             {
                 try
@@ -2377,10 +3798,69 @@ namespace RobloxDPITurbo
             return false;
         }
 
+        private static bool IsRobloxProcessRunning()
+        {
+            return IsAnyProcessRunning(new string[] { "RobloxPlayerBeta", "RobloxStudioBeta" });
+        }
+
+        private static bool IsGameOrDiscordProcessRunning()
+        {
+            return IsAnyProcessRunning(new string[]
+            {
+                "RobloxPlayerBeta",
+                "RobloxStudioBeta",
+                "Discord",
+                "DiscordPTB",
+                "DiscordCanary"
+            });
+        }
+
+        private static bool IsRobloxForegroundWindow()
+        {
+            try
+            {
+                IntPtr hwnd = GetForegroundWindow();
+                if (hwnd == IntPtr.Zero)
+                {
+                    return false;
+                }
+
+                uint pid;
+                GetWindowThreadProcessId(hwnd, out pid);
+                if (pid == 0)
+                {
+                    return false;
+                }
+
+                using (Process proc = Process.GetProcessById((int)pid))
+                {
+                    string name = proc.ProcessName;
+                    return string.Equals(name, "RobloxPlayerBeta", StringComparison.OrdinalIgnoreCase) ||
+                           string.Equals(name, "RobloxStudioBeta", StringComparison.OrdinalIgnoreCase);
+                }
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        private bool IsSilentGameModeSuppressed()
+        {
+            return _engine.IsRunning &&
+                   !this.Focused &&
+                   IsRobloxForegroundWindow();
+        }
+
         private void ToggleEngine(bool silentOnError)
         {
+            _startedByGameMode = false;
+            _gameAbsentTicks = 0;
+
             if (_engine.IsRunning)
             {
+                Interlocked.Increment(ref _reconnectProbeToken);
+                TryExportWarmDohCache();
                 _engine.Stop();
                 QueueLog("[MOTOR] WinDivert DPI motoru durduruldu.");
                 UpdateRunningVisualState(false);
@@ -2389,6 +3869,32 @@ namespace RobloxDPITurbo
             else
             {
                 StartEngineInternal(silentOnError);
+            }
+        }
+
+        private void RestartEngineQuick()
+        {
+            if (_strategyRunning)
+            {
+                return;
+            }
+
+            if (_engine.IsRunning)
+            {
+                QueueLog("[MOTOR] Sistem tepsisinden hızlı yeniden başlatılıyor...");
+                Interlocked.Increment(ref _reconnectProbeToken);
+                TryExportWarmDohCache();
+                _engine.Stop();
+                NetworkTools.FlushDnsCacheFast();
+                _engine.ClearDohCache();
+                StartEngineInternal(true);
+            }
+            else
+            {
+                _startedByGameMode = false;
+                _gameAbsentTicks = 0;
+                QueueLog("[MOTOR] Sistem tepsisinden motor başlatılıyor...");
+                StartEngineInternal(true);
             }
         }
 
@@ -2421,13 +3927,27 @@ namespace RobloxDPITurbo
             cfg.DnsIpv4 = dnsIp;
             cfg.DnsPort = dnsPort;
             cfg.BlacklistFilePath = _blacklistPath;
+            cfg.ExcludeListFilePath = _whitelistPath;
             cfg.PrewarmDnsOnStart = true;
-            cfg.BlockIpv6Dns = _chkBlockIpv6Dns.Checked;
-            cfg.EnableDiscordRtcFix = _chkDiscordRtcFix.Checked;
+            cfg.BlockIpv6Dns = true;
+            cfg.EnableDiscordRtcFix = true;
+            cfg.EnableDiscordMultiDesync = true;
             cfg.SplitAtMidSni = true;
+            cfg.RandomizeSniSplit = true;
+            cfg.DynamicFakeTls = true;
+            cfg.EnableWhitelist = _chkEnableWhitelist.Checked;
             cfg.BlockQuicInitial = _chkBlockQuic.Checked;
             cfg.UseDohProxy = useDoh;
-            cfg.DohEndpointUrl = dohUrl;
+            cfg.DohEndpointUrl = DpiEngine.NormalizeDohEndpointUrl(dohUrl);
+            cfg.EnableDohFailover = true;
+
+            if (cfg.UseDohProxy)
+            {
+                _dohUsedInSession = true;
+                TryImportWarmDohCache();
+            }
+
+            SyncEnginePacketLogSuppression();
 
             string errorMessage;
             bool ok = _engine.Start(cfg, out errorMessage);
@@ -2455,22 +3975,199 @@ namespace RobloxDPITurbo
                 return;
             }
 
+            SaveCurrentProfileToNetworkMemory();
+
             _prevSnapshotUtc = DateTime.UtcNow;
             _prevTotalBytes = 0;
             _prevTotalPackets = 0;
             _lastThroughputText = "0.0 KB/s • 0 pkt/s";
+            if (_sparkFlow != null)
+            {
+                _sparkFlow.Reset();
+            }
 
             QueueLog(string.Format(
-                "[AKTİF] Motor başlatıldı. Profil: {0} | DNS: {1} | Mid-SNI: Açık | IPv6: {2} | RTC: {3} | QUIC Drop: {4} | DoH: {5}",
+                "[AKTİF] Motor başlatıldı. Profil: {0} | DNS: {1} | Mid-SNI: Açık (Dinamik: {2}) | Sahte-TLS: {3} | Whitelist: {4} | IPv6: {5} | RTC: {6} | QUIC Drop: {7} | DoH: {8}",
                 _cboProfile.Text,
                 dnsDisplay,
+                cfg.RandomizeSniSplit ? "Açık" : "Kapalı",
+                cfg.DynamicFakeTls ? "Dinamik" : "Sabit",
+                cfg.EnableWhitelist ? "Açık" : "Kapalı",
                 cfg.BlockIpv6Dns ? "Açık" : "Kapalı",
-                cfg.EnableDiscordRtcFix ? "Açık" : "Kapalı",
+                cfg.EnableDiscordRtcFix ? "2x-Desync" : "Kapalı",
                 cfg.BlockQuicInitial ? "Açık" : "Kapalı",
                 cfg.UseDohProxy ? "Açık" : "Kapalı"));
             UpdateRunningVisualState(true);
-            RefreshTelemetryNow();
+            RefreshTelemetryNow(true);
             TriggerBackgroundCdnPing();
+        }
+
+        private void TryImportWarmDohCache()
+        {
+            try
+            {
+                if (string.IsNullOrEmpty(_dohCachePath) || !File.Exists(_dohCachePath))
+                {
+                    return;
+                }
+
+                string[] rawLines = File.ReadAllLines(_dohCachePath, Encoding.UTF8);
+                if (rawLines == null || rawLines.Length == 0)
+                {
+                    return;
+                }
+
+                List<string> toImport = new List<string>(32);
+                for (int i = 0; i < rawLines.Length && toImport.Count < 32; i++)
+                {
+                    string line = rawLines[i] != null ? rawLines[i].Trim() : string.Empty;
+                    if (!string.IsNullOrEmpty(line))
+                    {
+                        toImport.Add(line);
+                    }
+                }
+
+                if (toImport.Count > 0)
+                {
+                    int imported = _engine.ImportDohCacheEntries(toImport, 120);
+                    if (imported > 0)
+                    {
+                        QueueLog(string.Format("[DOH] Sıcak DoH önbelleğinden {0} kayıt yüklendi.", imported));
+                    }
+                }
+            }
+            catch
+            {
+            }
+        }
+
+        private void TryExportWarmDohCache()
+        {
+            try
+            {
+                List<string> entries = _engine.ExportDohCacheEntries(32);
+                bool hasEntries = entries != null && entries.Count > 0;
+                if (!hasEntries && !_dohUsedInSession)
+                {
+                    return;
+                }
+
+                if (hasEntries)
+                {
+                    File.WriteAllLines(_dohCachePath, entries.ToArray(), new UTF8Encoding(false));
+                }
+                else if (File.Exists(_dohCachePath))
+                {
+                    File.WriteAllText(_dohCachePath, string.Empty, new UTF8Encoding(false));
+                }
+            }
+            catch
+            {
+            }
+        }
+
+        private static string SafeGetNetworkFingerprint()
+        {
+            try
+            {
+                string fp = NetworkTools.GetActiveNetworkFingerprint();
+                return string.IsNullOrEmpty(fp) ? "DEFAULT" : fp;
+            }
+            catch
+            {
+                return "DEFAULT";
+            }
+        }
+
+        private void SaveCurrentProfileToNetworkMemory()
+        {
+            try
+            {
+                string fp = SafeGetNetworkFingerprint();
+                _currentNetFingerprint = fp;
+                if (string.IsNullOrEmpty(fp))
+                {
+                    return;
+                }
+
+                DnsOption dnsOpt = GetSelectedDnsOption();
+                NetworkProfileEntry entry = new NetworkProfileEntry();
+                entry.Mode = GetSelectedMode();
+                entry.DnsEndpoint = dnsOpt != null ? dnsOpt.EndpointString : "1.1.1.1";
+                entry.UseDohProxy = dnsOpt != null && dnsOpt.UseDohProxy;
+                entry.DohUrl = dnsOpt != null && !string.IsNullOrEmpty(dnsOpt.DohEndpointUrl) ? dnsOpt.DohEndpointUrl : string.Empty;
+                entry.BlockQuicInitial = _chkBlockQuic != null && _chkBlockQuic.Checked;
+                entry.UpdatedUtc = DateTime.UtcNow;
+
+                _networkProfiles[fp] = entry;
+                TrimNetworkProfilesIfNeeded();
+                SaveSettingsJson();
+            }
+            catch
+            {
+            }
+        }
+
+        private void TrimNetworkProfilesIfNeeded()
+        {
+            while (_networkProfiles.Count > MaxNetworkProfiles)
+            {
+                string oldestKey = null;
+                DateTime oldestTime = DateTime.MaxValue;
+                foreach (KeyValuePair<string, NetworkProfileEntry> kv in _networkProfiles)
+                {
+                    if (kv.Value == null || kv.Value.UpdatedUtc < oldestTime)
+                    {
+                        oldestTime = kv.Value != null ? kv.Value.UpdatedUtc : DateTime.MinValue;
+                        oldestKey = kv.Key;
+                    }
+                }
+
+                if (oldestKey == null)
+                {
+                    break;
+                }
+                _networkProfiles.Remove(oldestKey);
+            }
+        }
+
+        private void ApplyNetworkProfileEntry(NetworkProfileEntry entry)
+        {
+            if (entry == null)
+            {
+                return;
+            }
+
+            _isInitializing = true;
+            try
+            {
+                int profIdx = FindProfileComboIndex(entry.Mode);
+                if (profIdx >= 0)
+                {
+                    _cboProfile.SelectedIndex = profIdx;
+                }
+
+                int dnsIdx = SelectDnsOptionFromStrategy(entry.DnsEndpoint, entry.UseDohProxy, entry.DohUrl);
+                if (dnsIdx >= 0)
+                {
+                    _cboDns.SelectedIndex = dnsIdx;
+                }
+
+                if (_chkBlockQuic != null)
+                {
+                    _chkBlockQuic.Checked = entry.BlockQuicInitial;
+                }
+            }
+            finally
+            {
+                _isInitializing = false;
+            }
+
+            SavePreferences();
+            RebuildTrayDnsSubmenu();
+            SyncTraySelectionMenus();
+            UpdateSniSubtitleLabel();
+            SyncCompactViewLabels();
         }
 
         private void UpdateRunningVisualState(bool isRunning)
@@ -2487,6 +4184,22 @@ namespace RobloxDPITurbo
 
                 _btnStartStop.Text = "DURDUR";
                 _btnStartStop.BackColor = ThemeRed;
+
+                if (_lblCompactStatus != null)
+                {
+                    _lblCompactStatus.Text = "●  AKTİF";
+                    _lblCompactStatus.ForeColor = ThemeEmerald;
+                }
+                if (_compactBadgePanel != null)
+                {
+                    _compactBadgePanel.BackColor = ThemeEmeraldBg;
+                    _compactBadgePanel.Invalidate();
+                }
+                if (_btnCompactStartStop != null)
+                {
+                    _btnCompactStartStop.Text = "DURDUR";
+                    _btnCompactStartStop.BackColor = ThemeRed;
+                }
 
                 if (_trayToggleItem != null)
                 {
@@ -2513,6 +4226,22 @@ namespace RobloxDPITurbo
                 _btnStartStop.BackColor = ThemeEmerald;
                 _lblUptime.Text = "Durum: Kapalı";
 
+                if (_lblCompactStatus != null)
+                {
+                    _lblCompactStatus.Text = "●  KAPALI";
+                    _lblCompactStatus.ForeColor = ThemeRed;
+                }
+                if (_compactBadgePanel != null)
+                {
+                    _compactBadgePanel.BackColor = ThemeRedBg;
+                    _compactBadgePanel.Invalidate();
+                }
+                if (_btnCompactStartStop != null)
+                {
+                    _btnCompactStartStop.Text = "MOTORU BAŞLAT";
+                    _btnCompactStartStop.BackColor = ThemeEmerald;
+                }
+
                 if (_trayToggleItem != null)
                 {
                     _trayToggleItem.Text = "Motoru Başlat";
@@ -2522,6 +4251,9 @@ namespace RobloxDPITurbo
                     _notifyIcon.Text = "VeloDPI — Kapalı";
                 }
             }
+
+            SyncCompactViewLabels();
+            SyncMiniOverlay();
         }
 
         private void StatusBadge_Paint(object sender, PaintEventArgs e)
@@ -2545,7 +4277,7 @@ namespace RobloxDPITurbo
 
         private void QueueLog(string message)
         {
-            if (string.IsNullOrEmpty(message))
+            if (string.IsNullOrEmpty(message) || _logQueue.Count >= 800)
             {
                 return;
             }
@@ -2567,57 +4299,115 @@ namespace RobloxDPITurbo
             }
         }
 
+        private static Regex BuildBaseDirRegex()
+        {
+            try
+            {
+                string baseDir = AppDomain.CurrentDomain.BaseDirectory;
+                if (!string.IsNullOrEmpty(baseDir))
+                {
+                    string trimmedBase = baseDir.TrimEnd('\\', '/');
+                    if (trimmedBase.Length > 3)
+                    {
+                        return new Regex(Regex.Escape(trimmedBase) + @"[\\/]?", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+                    }
+                }
+            }
+            catch
+            {
+            }
+            return null;
+        }
+
         private static string SanitizeText(string input)
         {
-            if (string.IsNullOrEmpty(input))
+            if (string.IsNullOrEmpty(input) || (input.IndexOf('\\') < 0 && input.IndexOf('/') < 0))
             {
                 return input;
             }
 
             string result = input;
-            string baseDir = AppDomain.CurrentDomain.BaseDirectory;
-            if (!string.IsNullOrEmpty(baseDir))
+            if (BaseDirRegex != null)
             {
-                string trimmedBase = baseDir.TrimEnd('\\', '/');
-                if (trimmedBase.Length > 3)
-                {
-                    result = Regex.Replace(
-                        result,
-                        Regex.Escape(trimmedBase) + @"[\\/]?",
-                        "",
-                        RegexOptions.IgnoreCase);
-                }
+                result = BaseDirRegex.Replace(result, string.Empty);
             }
 
-            result = Regex.Replace(
-                result,
-                @"[A-Za-z]:\\Users\\[^\\\r\n\s]+",
-                @"<yerel-dizini>",
-                RegexOptions.IgnoreCase);
-            result = Regex.Replace(
-                result,
-                @"\\OneDrive[^\\\r\n\s]*",
-                string.Empty,
-                RegexOptions.IgnoreCase);
+            result = UsersPathRegex.Replace(result, @"<yerel-dizini>");
+            result = OneDrivePathRegex.Replace(result, string.Empty);
             return result;
+        }
+
+        private void SyncEnginePacketLogSuppression()
+        {
+            if (_engine == null)
+            {
+                return;
+            }
+            bool windowHidden = !this.Visible || this.WindowState == FormWindowState.Minimized;
+            _engine.SuppressVerbosePacketLogs = windowHidden || IsSilentGameModeSuppressed();
+        }
+
+        private static void SetTextIfChanged(Control ctrl, string text)
+        {
+            if (ctrl != null && !string.Equals(ctrl.Text, text, StringComparison.Ordinal))
+            {
+                ctrl.Text = text;
+            }
+        }
+
+        private void SetToolTipIfChanged(Control ctrl, string tip)
+        {
+            if (ctrl == null || _toolTip == null)
+            {
+                return;
+            }
+            string safeTip = tip ?? string.Empty;
+            string prev;
+            if (_lastToolTips.TryGetValue(ctrl, out prev) && string.Equals(prev, safeTip, StringComparison.Ordinal))
+            {
+                return;
+            }
+            _lastToolTips[ctrl] = safeTip;
+            _toolTip.SetToolTip(ctrl, safeTip);
         }
 
         private void UiTimer_Tick(object sender, EventArgs e)
         {
-            if (!this.Visible || this.WindowState == FormWindowState.Minimized)
+            bool silentSuppressed = IsSilentGameModeSuppressed();
+            bool windowHidden = !this.Visible || this.WindowState == FormWindowState.Minimized;
+            _engine.SuppressVerbosePacketLogs = windowHidden || silentSuppressed;
+
+            if (silentSuppressed)
+            {
+                _silentUiSkipCounter++;
+                if ((_silentUiSkipCounter % 6) != 0)
+                {
+                    return;
+                }
+            }
+            else
+            {
+                _silentUiSkipCounter = 0;
+            }
+
+            if (windowHidden)
             {
                 string discard;
                 while (_logQueue.Count > 500 && _logQueue.TryDequeue(out discard))
                 {
                 }
+                if (_miniOverlay != null && !_miniOverlay.IsDisposed && _miniOverlay.Visible)
+                {
+                    RefreshTelemetryNow(false);
+                }
                 return;
             }
 
             FlushLogQueue();
-            RefreshTelemetryNow();
+            RefreshTelemetryNow(!silentSuppressed);
         }
 
-        private void RefreshTelemetryNow()
+        private void RefreshTelemetryNow(bool allowSparklinePush)
         {
             DpiStatsSnapshot snap = _engine.GetSnapshot();
             if (snap == null)
@@ -2630,6 +4420,8 @@ namespace RobloxDPITurbo
             {
                 UpdateRunningVisualState(engineRunning);
             }
+
+            _lastTcpRetransmissions = snap.TcpRetransmissions;
 
             if (engineRunning)
             {
@@ -2647,6 +4439,10 @@ namespace RobloxDPITurbo
                         _prevSnapshotUtc = nowUtc;
                         _prevTotalBytes = snap.TotalBytesProcessed;
                         _prevTotalPackets = snap.TotalPacketsProcessed;
+                        if (allowSparklinePush && _sparkFlow != null)
+                        {
+                            _sparkFlow.Push((float)kbps);
+                        }
                     }
                 }
                 else
@@ -2659,28 +4455,40 @@ namespace RobloxDPITurbo
             else
             {
                 _lastThroughputText = "0.0 KB/s • 0 pkt/s";
+                if (allowSparklinePush && _sparkFlow != null)
+                {
+                    _sparkFlow.Push(0.0f);
+                }
             }
 
-            _lblTlsValue.Text = snap.TlsHandshakesFragmented.ToString("N0");
-            _lblTlsSub.Text = string.Format(
-                "HTTP: {0:N0}  •  Sahte: {1:N0}",
-                snap.HttpRequestsFragmented,
-                snap.FakePacketsSent);
+            SetTextIfChanged(_lblPingSub, string.Format(
+                "DNS: {0} • Kayıp: %{1:0.0} • Tekrar: {2}",
+                GetSelectedDnsDisplayShort(),
+                _lastCdnLossPercent,
+                snap.TcpRetransmissions));
 
-            _lblDnsValue.Text = snap.DnsQueriesRedirected.ToString("N0");
-            _lblDnsSub.Text = string.Format(
-                "{0} | IPv6:{1:N0} RTC:{2:N0} QUIC:{3:N0}",
+            SetTextIfChanged(_lblTlsValue, snap.TlsHandshakesFragmented.ToString("N0"));
+            SetTextIfChanged(_lblTlsSub, string.Format(
+                "Web: {0:N0} • Koruma: {1:N0} • Muaf: {2:N0}",
+                snap.HttpRequestsFragmented,
+                snap.FakePacketsSent,
+                snap.WhitelistedBypassCount));
+
+            SetTextIfChanged(_lblDnsValue, snap.DnsQueriesRedirected.ToString("N0"));
+            string dnsSubText = string.Format(
+                "{0} | IPv6:{1:N0} Ses:{2:N0} QUIC:{3:N0}",
                 _lastThroughputText,
                 snap.Ipv6DnsBlocked,
                 snap.DiscordVoiceDesyncs,
                 snap.QuicInitialsBlocked);
-            _toolTip.SetToolTip(_lblDnsSub, _lblDnsSub.Text);
+            SetTextIfChanged(_lblDnsSub, dnsSubText);
+            SetToolTipIfChanged(_lblDnsSub, dnsSubText);
 
             string sni = string.IsNullOrEmpty(snap.LastSniDomain) ? "Bekleniyor..." : snap.LastSniDomain;
             if (_lblSniValue.Text != sni)
             {
                 _lblSniValue.Text = sni;
-                _toolTip.SetToolTip(_lblSniValue, sni);
+                SetToolTipIfChanged(_lblSniValue, sni);
             }
             UpdateSniSubtitleLabel();
 
@@ -2691,32 +4499,136 @@ namespace RobloxDPITurbo
                 {
                     elapsed = TimeSpan.Zero;
                 }
-                _lblUptime.Text = string.Format(
+                SetTextIfChanged(_lblUptime, string.Format(
                     "Çalışma Süresi: {0:00}:{1:00}:{2:00}",
                     (int)elapsed.TotalHours,
                     elapsed.Minutes,
-                    elapsed.Seconds);
+                    elapsed.Seconds));
             }
             else
             {
-                _lblUptime.Text = "Durum: Kapalı";
+                SetTextIfChanged(_lblUptime, "Durum: Kapalı");
             }
+
+            SyncCompactViewLabels();
+            SyncMiniOverlay();
         }
 
         private void UpdateSniSubtitleLabel()
         {
             if (_lastRobloxServerInfo != null && _lastRobloxServerInfo.Found)
             {
-                string gameText = _lastRobloxServerInfo.PingMs.HasValue
-                    ? string.Format("Oyun Sunucusu: {0} ({1} ms)", _lastRobloxServerInfo.RegionName, _lastRobloxServerInfo.PingMs.Value)
-                    : string.Format("Oyun Sunucusu: {0} ({1})", _lastRobloxServerInfo.RegionName, _lastRobloxServerInfo.ServerIp);
-                _lblSniSub.Text = gameText;
-                _toolTip.SetToolTip(_lblSniSub, "Profil: " + GetSelectedModeShortLabel() + " | " + _lastRobloxServerInfo.StatusText);
+                string gameText;
+                Color targetColor;
+                if (_lastRobloxServerInfo.IsHighPingWarning)
+                {
+                    gameText = _lastRobloxServerInfo.PingMs.HasValue
+                        ? string.Format("⚠ Uzak/Yüksek Ping: {0} ({1} ms)", _lastRobloxServerInfo.RegionName, _lastRobloxServerInfo.PingMs.Value)
+                        : string.Format("⚠ Uzak Sunucu: {0} ({1})", _lastRobloxServerInfo.RegionName, _lastRobloxServerInfo.ServerIp);
+                    targetColor = ThemeAmber;
+                }
+                else
+                {
+                    gameText = _lastRobloxServerInfo.PingMs.HasValue
+                        ? string.Format("Oyun Sunucusu: {0} ({1} ms)", _lastRobloxServerInfo.RegionName, _lastRobloxServerInfo.PingMs.Value)
+                        : string.Format("Oyun Sunucusu: {0} ({1})", _lastRobloxServerInfo.RegionName, _lastRobloxServerInfo.ServerIp);
+                    targetColor = ThemeMuted;
+                }
+                if (_lblSniSub.ForeColor != targetColor)
+                {
+                    _lblSniSub.ForeColor = targetColor;
+                }
+                SetTextIfChanged(_lblSniSub, gameText);
+                string tip = "Profil: " + GetSelectedModeShortLabel() + " | " + _lastRobloxServerInfo.StatusText;
+                if (_lastRobloxServerInfo.IsHighPingWarning && !string.IsNullOrEmpty(_lastRobloxServerInfo.PingAdvice))
+                {
+                    tip += Environment.NewLine + _lastRobloxServerInfo.PingAdvice;
+                }
+                SetToolTipIfChanged(_lblSniSub, tip);
             }
             else
             {
-                _lblSniSub.Text = "Profil: " + GetSelectedModeShortLabel();
-                _toolTip.SetToolTip(_lblSniSub, _lblSniSub.Text);
+                if (_lblSniSub.ForeColor != ThemeMuted)
+                {
+                    _lblSniSub.ForeColor = ThemeMuted;
+                }
+                string idleText = "Profil: " + GetSelectedModeShortLabel();
+                SetTextIfChanged(_lblSniSub, idleText);
+                SetToolTipIfChanged(_lblSniSub, idleText);
+            }
+        }
+
+        private void HandleRobloxServerUpdate(RobloxServerInfo info)
+        {
+            _lastRobloxServerInfo = (info != null && info.Found) ? info : null;
+            if (_lastRobloxServerInfo == null)
+            {
+                _lastWarnedRobloxServerIp = null;
+            }
+            else
+            {
+                RecordRobloxServerHistory(_lastRobloxServerInfo);
+            }
+
+            UpdateSniSubtitleLabel();
+            UpdateTrayInfoItems();
+            SyncCompactViewLabels();
+            SyncMiniOverlay();
+
+            if (_lastRobloxServerInfo != null && _lastRobloxServerInfo.IsHighPingWarning)
+            {
+                string ip = _lastRobloxServerInfo.ServerIp != null ? _lastRobloxServerInfo.ServerIp : string.Empty;
+                if (!string.Equals(_lastWarnedRobloxServerIp, ip, StringComparison.OrdinalIgnoreCase))
+                {
+                    _lastWarnedRobloxServerIp = ip;
+                    string advice = !string.IsNullOrEmpty(_lastRobloxServerInfo.PingAdvice)
+                        ? _lastRobloxServerInfo.PingAdvice
+                        : string.Format("Uzak veya yüksek pingli sunucu ({0}).", _lastRobloxServerInfo.RegionName);
+                    QueueLog("[UYARI] " + advice);
+
+                    if (_notifyIcon != null && (!this.Visible || this.WindowState == FormWindowState.Minimized))
+                    {
+                        _notifyIcon.ShowBalloonTip(
+                            3500,
+                            "VeloDPI — Yüksek Ping Uyarısı",
+                            advice,
+                            ToolTipIcon.Warning);
+                    }
+                }
+            }
+        }
+
+        private void RecordRobloxServerHistory(RobloxServerInfo info)
+        {
+            if (info == null || !info.Found || string.IsNullOrEmpty(info.ServerIp) || info.ServerIp == "-")
+            {
+                return;
+            }
+
+            for (int i = _serverHistory.Count - 1; i >= 0; i--)
+            {
+                RobloxServerHistoryEntry existing = _serverHistory[i];
+                if (existing != null &&
+                    string.Equals(existing.ServerIp, info.ServerIp, StringComparison.OrdinalIgnoreCase) &&
+                    existing.Port == info.Port)
+                {
+                    _serverHistory.RemoveAt(i);
+                }
+            }
+
+            RobloxServerHistoryEntry entry = new RobloxServerHistoryEntry();
+            entry.SeenAtLocal = DateTime.Now;
+            entry.ServerIp = info.ServerIp;
+            entry.Port = info.Port;
+            entry.RegionName = string.IsNullOrEmpty(info.RegionName) ? "-" : info.RegionName;
+            entry.PingMs = info.PingMs;
+            entry.IsEuropeanRegion = info.IsEuropeanRegion;
+            entry.IsHighPingWarning = info.IsHighPingWarning;
+            _serverHistory.Insert(0, entry);
+
+            while (_serverHistory.Count > MaxServerHistoryEntries)
+            {
+                _serverHistory.RemoveAt(_serverHistory.Count - 1);
             }
         }
 
@@ -2794,14 +4706,16 @@ namespace RobloxDPITurbo
             {
                 return ThemeEmerald;
             }
-            if (lower.Contains("[uyarı]") || lower.Contains("durduruldu") || lower.Contains("warning"))
+            if (lower.Contains("[uyarı]") || lower.Contains("durduruldu") || lower.Contains("warning") || lower.Contains("[oto-yükseltme]"))
             {
                 return ThemeAmber;
             }
             if (lower.Contains("[dns") || lower.Contains("[sni") || lower.Contains("[test]") ||
                 lower.Contains("[oto-") || lower.Contains("[oyun modu]") || lower.Contains("[kısayol]") ||
                 lower.Contains("[discord-rtc]") || lower.Contains("[quic-drop]") || lower.Contains("[doh") ||
-                lower.Contains("[strateji") || lower.Contains("[sihirbaz]") || lower.Contains("[tanı]") || lower.Contains("[bölge]"))
+                lower.Contains("[strateji") || lower.Contains("[sihirbaz]") || lower.Contains("[tanı]") ||
+                lower.Contains("[bölge]") || lower.Contains("[liste]") || lower.Contains("[sağlık]") ||
+                lower.Contains("[ağ hafızası]"))
             {
                 return Color.FromArgb(96, 165, 250);
             }
@@ -2810,24 +4724,32 @@ namespace RobloxDPITurbo
 
         private void TriggerBackgroundCdnPing()
         {
+            if (IsSilentGameModeSuppressed())
+            {
+                return;
+            }
+
             if (Interlocked.CompareExchange(ref _pingInFlight, 1, 0) != 0)
             {
                 return;
             }
 
-            string dnsEndpoint = GetSelectedDnsEndpointString();
-            string dnsDisplay = GetSelectedDnsDisplayShort();
-
             Task.Run(delegate
             {
-                DnsBenchmarkRow row = null;
+                int? avgPingMs = null;
+                int? jitterMs = null;
+                double lossPercent = 100.0;
+                bool pingOk = false;
                 try
                 {
-                    row = NetworkTools.MeasureHostViaDns("CDN", dnsEndpoint, "tr.rbxcdn.com", 1000, 800);
+                    pingOk = NetworkTools.MeasureHostPingStats("tr.rbxcdn.com", 3, 800, out avgPingMs, out jitterMs, out lossPercent);
                 }
                 catch
                 {
-                    row = null;
+                    pingOk = false;
+                    avgPingMs = null;
+                    jitterMs = null;
+                    lossPercent = 100.0;
                 }
                 finally
                 {
@@ -2848,47 +4770,46 @@ namespace RobloxDPITurbo
                             return;
                         }
 
-                        if (row != null && row.Success)
-                        {
-                            if (row.PingMs.HasValue)
-                            {
-                                int ms = row.PingMs.Value;
-                                _lblPingValue.Text = string.Format("{0} ms", ms);
-                                _lblPingValue.ForeColor = ms < 65 ? ThemeEmerald : (ms < 120 ? ThemeAmber : ThemeRed);
-                            }
-                            else if (row.DnsMs.HasValue)
-                            {
-                                _lblPingValue.Text = string.Format("DNS {0} ms", row.DnsMs.Value);
-                                _lblPingValue.ForeColor = ThemeBlue;
-                            }
-                            else
-                            {
-                                _lblPingValue.Text = "Çözümlendi";
-                                _lblPingValue.ForeColor = ThemeEmerald;
-                            }
+                        _lastCdnLossPercent = lossPercent;
+                        DpiStatsSnapshot snap = _engine.GetSnapshot();
+                        long retrans = snap != null ? snap.TcpRetransmissions : _lastTcpRetransmissions;
+                        _lastTcpRetransmissions = retrans;
 
-                            string ipText = string.IsNullOrEmpty(row.ResolvedIp) ? "-" : row.ResolvedIp;
-                            if (row.JitterMs.HasValue)
+                        if (pingOk && avgPingMs.HasValue)
+                        {
+                            int ms = avgPingMs.Value;
+                            _lastPingDisplayText = string.Format("{0} ms", ms);
+                            _lblPingValue.Text = _lastPingDisplayText;
+                            _lblPingValue.ForeColor = ms < 65 ? ThemeEmerald : (ms < 120 ? ThemeAmber : ThemeRed);
+                            if (_sparkPing != null && !IsSilentGameModeSuppressed())
                             {
-                                _lblPingSub.Text = string.Format(
-                                    "IP: {0}  •  DNS: {1}  •  Jitter: {2} ms",
-                                    ipText,
-                                    dnsDisplay,
-                                    row.JitterMs.Value);
+                                _sparkPing.Push((float)ms);
                             }
-                            else
-                            {
-                                _lblPingSub.Text = string.Format("IP: {0}  •  DNS: {1}", ipText, dnsDisplay);
-                            }
-                            _toolTip.SetToolTip(_lblPingSub, _lblPingSub.Text);
                         }
                         else
                         {
-                            _lblPingValue.Text = "Erişim Yok";
+                            _lastPingDisplayText = "Erişim Yok";
+                            _lblPingValue.Text = _lastPingDisplayText;
                             _lblPingValue.ForeColor = ThemeRed;
-                            _lblPingSub.Text = string.Format("DNS: {0}  •  {1}", dnsDisplay, row != null ? row.StatusText : "Zaman aşımı");
+                        }
+
+                        _lblPingSub.Text = string.Format(
+                            "DNS: {0} • Kayıp: %{1:0.0} • Tekrar: {2}",
+                            GetSelectedDnsDisplayShort(),
+                            _lastCdnLossPercent,
+                            retrans);
+                        if (jitterMs.HasValue)
+                        {
+                            _toolTip.SetToolTip(_lblPingSub, string.Format("{0} | Jitter: {1} ms", _lblPingSub.Text, jitterMs.Value));
+                        }
+                        else
+                        {
                             _toolTip.SetToolTip(_lblPingSub, _lblPingSub.Text);
                         }
+
+                        UpdateTrayInfoItems();
+                        SyncCompactViewLabels();
+                        SyncMiniOverlay();
                     }));
                 }
                 catch
@@ -2901,10 +4822,12 @@ namespace RobloxDPITurbo
         {
             if (!IsRobloxProcessRunning())
             {
-                if (_lastRobloxServerInfo != null)
+                if (_lastRobloxServerInfo != null || !string.IsNullOrEmpty(_lastWarnedRobloxServerIp))
                 {
                     _lastRobloxServerInfo = null;
+                    _lastWarnedRobloxServerIp = null;
                     UpdateSniSubtitleLabel();
+                    UpdateTrayInfoItems();
                 }
                 return;
             }
@@ -2943,8 +4866,7 @@ namespace RobloxDPITurbo
                         {
                             return;
                         }
-                        _lastRobloxServerInfo = (info != null && info.Found) ? info : null;
-                        UpdateSniSubtitleLabel();
+                        HandleRobloxServerUpdate(info);
                     }));
                 }
                 catch
@@ -2964,7 +4886,9 @@ namespace RobloxDPITurbo
             _btnFlushPrewarm.Enabled = false;
             _btnFlushPrewarm.Text = "DNS Temizleniyor & Isıtılıyor...";
 
-            string dnsEndpoint = GetSelectedDnsEndpointString();
+            DnsOption dnsOpt = GetSelectedDnsOption();
+            string dnsEndpoint = dnsOpt != null ? dnsOpt.EndpointString : "1.1.1.1";
+            bool useDoh = dnsOpt != null && dnsOpt.UseDohProxy;
             string dnsDisplay = GetSelectedDnsDisplayShort();
             QueueLog(string.Format("[DNS] Önbellek temizleniyor ve Roblox CDN/API alan adları ısıtılıyor (DNS: {0})...", dnsDisplay));
 
@@ -2972,8 +4896,9 @@ namespace RobloxDPITurbo
             {
                 try
                 {
+                    _engine.ClearDohCache();
                     NetworkTools.FlushDnsCache(delegate(string msg) { QueueLog(msg); });
-                    Task prewarmTask = NetworkTools.PrewarmRobloxDnsAsync(dnsEndpoint, delegate(string msg) { QueueLog(msg); });
+                    Task prewarmTask = NetworkTools.PrewarmRobloxDnsAsync(dnsEndpoint, useDoh, delegate(string msg) { QueueLog(msg); });
                     if (prewarmTask != null)
                     {
                         prewarmTask.Wait();
@@ -3000,7 +4925,7 @@ namespace RobloxDPITurbo
                         }
                         _dnsActionRunning = false;
                         _btnFlushPrewarm.Enabled = true;
-                        _btnFlushPrewarm.Text = "DNS Önbelleğini Temizle & Isıt";
+                        _btnFlushPrewarm.Text = "İnternet Önbelleğini Yenile";
                         FlushLogQueue();
                         TriggerBackgroundCdnPing();
                     }));
@@ -3211,7 +5136,7 @@ namespace RobloxDPITurbo
                         _autoTuneRunning = false;
                         _btnRunBenchmark.Enabled = true;
                         _btnAutoTune.Enabled = true;
-                        _btnAutoTune.Text = "⚡ Oto-Optimize";
+                        _btnAutoTune.Text = "⚡ En Hızlı DNS'i Seç";
 
                         if (!string.IsNullOrEmpty(errorText))
                         {
@@ -3341,7 +5266,7 @@ namespace RobloxDPITurbo
 
                         _diagRunning = false;
                         SetDiagnosticsButtonsEnabled(true);
-                        _btnRunDiagnostics.Text = "🔍 Bağlantı Tanısı Çalıştır";
+                        _btnRunDiagnostics.Text = "🔍 Bağlantı Kontrolü";
 
                         if (!string.IsNullOrEmpty(errorText))
                         {
@@ -3447,7 +5372,7 @@ namespace RobloxDPITurbo
 
                         _diagRunning = false;
                         SetDiagnosticsButtonsEnabled(true);
-                        _btnRunRegionPing.Text = "🌍 Bölge Ping Ölç";
+                        _btnRunRegionPing.Text = "🌍 Sunucu Ping Ölç";
 
                         if (!string.IsNullOrEmpty(errorText))
                         {
@@ -3460,8 +5385,7 @@ namespace RobloxDPITurbo
                         _lastRegionRows = rows;
                         if (srvInfo != null && srvInfo.Found)
                         {
-                            _lastRobloxServerInfo = srvInfo;
-                            UpdateSniSubtitleLabel();
+                            HandleRobloxServerUpdate(srvInfo);
                         }
                         PopulateRegionPingGrid(rows, srvInfo);
                     }));
@@ -3562,8 +5486,13 @@ namespace RobloxDPITurbo
                     _btnStrategyFinder.Enabled = false;
                     if (_btnQuickWizard != null)
                     {
-                        _btnQuickWizard.Text = "⏹️ Durduruluyor...";
+                        _btnQuickWizard.Text = "⏹️ Durdur...";
                         _btnQuickWizard.Enabled = false;
+                    }
+                    if (_btnCompactWizard != null)
+                    {
+                        _btnCompactWizard.Text = "⏹️ Durdur...";
+                        _btnCompactWizard.Enabled = false;
                     }
                     _lblDiagnosticsSummary.Text = "Tarama kullanıcı isteğiyle durduruluyor...";
                     _lblDiagnosticsSummary.ForeColor = ThemeAmber;
@@ -3581,6 +5510,8 @@ namespace RobloxDPITurbo
             if (wasEngineRunning)
             {
                 QueueLog("[STRATEJİ] Kademeli tarama için mevcut motor geçici olarak durduruluyor...");
+                Interlocked.Increment(ref _reconnectProbeToken);
+                TryExportWarmDohCache();
                 _engine.Stop();
                 UpdateRunningVisualState(false);
             }
@@ -3590,6 +5521,10 @@ namespace RobloxDPITurbo
             SetDiagnosticsButtonsEnabled(false);
             SetHeaderConfigControlsEnabled(false);
             _btnStartStop.Enabled = false;
+            if (_btnCompactStartStop != null)
+            {
+                _btnCompactStartStop.Enabled = false;
+            }
             _chkStopOnFirstPass.Enabled = false;
 
             _btnStrategyFinder.Enabled = true;
@@ -3598,8 +5533,14 @@ namespace RobloxDPITurbo
             if (_btnQuickWizard != null)
             {
                 _btnQuickWizard.Enabled = true;
-                _btnQuickWizard.Text = "⏹️ Taramayı Durdur";
+                _btnQuickWizard.Text = "⏹️ Durdur";
                 _btnQuickWizard.BackColor = ThemeRedDark;
+            }
+            if (_btnCompactWizard != null)
+            {
+                _btnCompactWizard.Enabled = true;
+                _btnCompactWizard.Text = "⏹️ Taramayı Durdur";
+                _btnCompactWizard.BackColor = ThemeRedDark;
             }
 
             _lblDiagnosticsSummary.Text = "⏳ Test ediliyor (1/6): En hafif (%0 hız etkili) yöntemden başlanıyor...";
@@ -3711,16 +5652,26 @@ namespace RobloxDPITurbo
                         SetDiagnosticsButtonsEnabled(true);
                         SetHeaderConfigControlsEnabled(true);
                         _btnStartStop.Enabled = true;
+                        if (_btnCompactStartStop != null)
+                        {
+                            _btnCompactStartStop.Enabled = true;
+                        }
                         _chkStopOnFirstPass.Enabled = true;
 
                         _btnStrategyFinder.Enabled = true;
-                        _btnStrategyFinder.Text = "✨ En Hafif Ayarı Bul (Kademeli)";
+                        _btnStrategyFinder.Text = "✨ En Hafif Ayarı Bul";
                         _btnStrategyFinder.BackColor = ThemeBlueDark;
                         if (_btnQuickWizard != null)
                         {
                             _btnQuickWizard.Enabled = true;
-                            _btnQuickWizard.Text = "✨ En Hafif Ayarı Bul";
+                            _btnQuickWizard.Text = "✨ En Hafif Ayar";
                             _btnQuickWizard.BackColor = ThemeBlue;
+                        }
+                        if (_btnCompactWizard != null)
+                        {
+                            _btnCompactWizard.Enabled = true;
+                            _btnCompactWizard.Text = "✨ En Hafif Ayarı Bul";
+                            _btnCompactWizard.BackColor = ThemeBlue;
                         }
 
                         if (!string.IsNullOrEmpty(errText) || res == null)
@@ -3774,6 +5725,7 @@ namespace RobloxDPITurbo
                             SavePreferences();
                             SyncTraySelectionMenus();
                             UpdateSniSubtitleLabel();
+                            SyncCompactViewLabels();
 
                             QueueLog(string.Format(
                                 "[STRATEJİ] Kazanan ayar uygulandı: {0} | Hız Etkisi: {1} | DNS: {2} | QUIC Drop: {3}",
@@ -3793,6 +5745,56 @@ namespace RobloxDPITurbo
                 {
                 }
             });
+        }
+
+        private void ShowServerHistoryInGrid()
+        {
+            if (_diagRunning || _strategyRunning)
+            {
+                return;
+            }
+
+            SetupServerHistoryGridColumns();
+            _dgvDiagnostics.Rows.Clear();
+
+            if (_serverHistory.Count == 0)
+            {
+                _lblDiagnosticsSummary.Text = "Henüz kaydedilmiş Roblox oyun sunucusu geçmişi yok (Roblox'a bağlanıldığında otomatik kaydedilir).";
+                _lblDiagnosticsSummary.ForeColor = ThemeMuted;
+                return;
+            }
+
+            for (int i = 0; i < _serverHistory.Count; i++)
+            {
+                RobloxServerHistoryEntry e = _serverHistory[i];
+                if (e == null)
+                {
+                    continue;
+                }
+
+                string timeText = e.SeenAtLocal.ToString("HH:mm:ss");
+                string endpointText = e.Port > 0 ? string.Format("{0}:{1}", e.ServerIp, e.Port) : e.ServerIp;
+                string regionText = string.IsNullOrEmpty(e.RegionName) ? "-" : e.RegionName;
+                string pingText = e.PingMs.HasValue ? string.Format("{0} ms", e.PingMs.Value) : "-";
+                string statusText = e.IsHighPingWarning
+                    ? "⚠ Uzak / Yüksek Ping"
+                    : (e.IsEuropeanRegion ? "Avrupa (Düşük Ping)" : "Normal");
+
+                int rowIdx = _dgvDiagnostics.Rows.Add(timeText, endpointText, regionText, pingText, statusText);
+                DataGridViewRow gridRow = _dgvDiagnostics.Rows[rowIdx];
+
+                if (e.PingMs.HasValue)
+                {
+                    int p = e.PingMs.Value;
+                    gridRow.Cells[3].Style.ForeColor = p < 65 ? ThemeEmerald : (p < 120 ? ThemeAmber : ThemeRed);
+                }
+                gridRow.Cells[4].Style.ForeColor = e.IsHighPingWarning
+                    ? ThemeAmber
+                    : (e.IsEuropeanRegion ? ThemeEmerald : ThemeText);
+            }
+
+            _lblDiagnosticsSummary.Text = string.Format("Son {0} benzersiz Roblox oyun sunucusu listelendi.", _serverHistory.Count);
+            _lblDiagnosticsSummary.ForeColor = ThemeEmerald;
         }
 
         private void AppendStrategyRow(StrategyTestRow row)
@@ -3881,7 +5883,8 @@ namespace RobloxDPITurbo
         {
             if (useDohProxy)
             {
-                if (!string.IsNullOrEmpty(dohEndpointUrl))
+                string normDohUrl = DpiEngine.NormalizeDohEndpointUrl(dohEndpointUrl);
+                if (!string.IsNullOrEmpty(normDohUrl))
                 {
                     for (int i = 0; i < _cboDns.Items.Count; i++)
                     {
@@ -3889,7 +5892,26 @@ namespace RobloxDPITurbo
                         if (opt != null &&
                             opt.UseDohProxy &&
                             !string.IsNullOrEmpty(opt.DohEndpointUrl) &&
-                            string.Equals(opt.DohEndpointUrl, dohEndpointUrl, StringComparison.OrdinalIgnoreCase))
+                            string.Equals(opt.DohEndpointUrl, normDohUrl, StringComparison.OrdinalIgnoreCase))
+                        {
+                            return i;
+                        }
+                    }
+                }
+
+                string normDohIp = string.IsNullOrEmpty(dnsEndpoint) ? string.Empty : dnsEndpoint.Trim();
+                if (normDohIp.EndsWith(":53", StringComparison.Ordinal))
+                {
+                    normDohIp = normDohIp.Substring(0, normDohIp.Length - 3);
+                }
+                if (!string.IsNullOrEmpty(normDohIp))
+                {
+                    for (int i = 0; i < _cboDns.Items.Count; i++)
+                    {
+                        DnsOption opt = _cboDns.Items[i] as DnsOption;
+                        if (opt != null &&
+                            opt.UseDohProxy &&
+                            string.Equals(opt.Ip, normDohIp, StringComparison.OrdinalIgnoreCase))
                         {
                             return i;
                         }
@@ -4001,24 +6023,31 @@ namespace RobloxDPITurbo
                     sb.AppendLine("Oluşturulma: " + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"));
                     sb.AppendLine("Çalışma Profili: " + _cboProfile.Text);
                     sb.AppendLine("DNS Ayarı: " + _cboDns.Text);
-                    sb.AppendLine("Ayarlar: IPv6Koruma=" + _chkBlockIpv6Dns.Checked +
-                        ", DiscordRTC=" + _chkDiscordRtcFix.Checked +
+                    sb.AppendLine("Ayarlar: IPv6Koruma=True, DiscordRTC=True, DinamikSNI=True, DinamikSahteTLS=True, SessizOyunModu=True" +
                         ", QuicDrop=" + _chkBlockQuic.Checked +
+                        ", Whitelist=" + _chkEnableWhitelist.Checked +
+                        ", OtoOnarim=" + _chkAutoHeal.Checked +
                         ", OyunModu=" + _chkGameMode.Checked +
+                        ", OyunOtoDurdur=" + _chkGameModeAutoStop.Checked +
                         ", IlkGecendeDur=" + _chkStopOnFirstPass.Checked);
 
                     if (snap != null)
                     {
                         sb.AppendLine(string.Format(
-                            "Motor Telemetri: Çalışıyor={0}, TLS={1}, HTTP={2}, Sahte={3}, DNS={4}, IPv6={5}, RTC={6}, QUIC={7}, Paket={8}, Bayt={9}, SonSNI={10}",
+                            "Motor Telemetri: Çalışıyor={0}, TLS={1}, HTTP={2}, Sahte={3}, Muaf={4}, Tekrar={5}, Kayıp=%{6:0.0}, DNS={7}, IPv6={8}, RTC={9}, QUIC={10}, DoHYedek={11}, AktifDoH={12}, Paket={13}, Bayt={14}, SonSNI={15}",
                             snap.IsRunning,
                             snap.TlsHandshakesFragmented,
                             snap.HttpRequestsFragmented,
                             snap.FakePacketsSent,
+                            snap.WhitelistedBypassCount,
+                            snap.TcpRetransmissions,
+                            _lastCdnLossPercent,
                             snap.DnsQueriesRedirected,
                             snap.Ipv6DnsBlocked,
                             snap.DiscordVoiceDesyncs,
                             snap.QuicInitialsBlocked,
+                            snap.DohFailoverSwitches,
+                            string.IsNullOrEmpty(snap.ActiveDohEndpoint) ? "-" : snap.ActiveDohEndpoint,
                             snap.TotalPacketsProcessed,
                             snap.TotalBytesProcessed,
                             string.IsNullOrEmpty(snap.LastSniDomain) ? "-" : snap.LastSniDomain));
@@ -4102,9 +6131,17 @@ namespace RobloxDPITurbo
             _btnRunDiagnostics.Enabled = enabled;
             _btnRunRegionPing.Enabled = enabled;
             _btnStrategyFinder.Enabled = enabled;
+            if (_btnServerHistory != null)
+            {
+                _btnServerHistory.Enabled = enabled;
+            }
             if (_btnQuickWizard != null)
             {
                 _btnQuickWizard.Enabled = enabled;
+            }
+            if (_btnCompactWizard != null)
+            {
+                _btnCompactWizard.Enabled = enabled;
             }
             _btnExportReport.Enabled = enabled;
             if (!_updateCheckRunning)
@@ -4159,7 +6196,7 @@ namespace RobloxDPITurbo
 
                         _updateCheckRunning = false;
                         _btnCheckUpdate.Enabled = !_diagRunning && !_strategyRunning;
-                        _btnCheckUpdate.Text = "🔄 Güncelleme Kontrol";
+                        _btnCheckUpdate.Text = "🔄 Güncelleme Kontrolü";
                         if (_trayUpdateItem != null)
                         {
                             _trayUpdateItem.Enabled = true;
@@ -4259,18 +6296,18 @@ namespace RobloxDPITurbo
                 LatencyTweaksStatus st = NetworkTools.GetWindowsLatencyTweaksStatus();
                 if (st != null && st.IsApplied)
                 {
-                    _btnLatencyTweaks.Text = "⚡ Windows Ağ İnce Ayarı: Aktif (Geri Al)";
+                    _btnLatencyTweaks.Text = "⚡ Windows Ağ Hızlandırma: Aktif (Geri Al)";
                     _btnLatencyTweaks.BackColor = ThemeEmeraldDark;
                 }
                 else
                 {
-                    _btnLatencyTweaks.Text = "⚡ Windows Ağ İnce Ayarı: Uygula";
+                    _btnLatencyTweaks.Text = "⚡ Windows Ağ Hızlandırma: Uygula";
                     _btnLatencyTweaks.BackColor = ThemeBlueDark;
                 }
             }
             catch
             {
-                _btnLatencyTweaks.Text = "⚡ Windows Ağ İnce Ayarı";
+                _btnLatencyTweaks.Text = "⚡ Windows Ağ Hızlandırma";
                 _btnLatencyTweaks.BackColor = ThemeBlueDark;
             }
         }
@@ -4300,6 +6337,7 @@ namespace RobloxDPITurbo
 
         private void ShowDefenderGuideDialog()
         {
+            using (Font dlgFont = new Font("Segoe UI", 9.0F, FontStyle.Regular))
             using (Form dlg = new Form())
             {
                 dlg.Text = "Windows Güvenliği (Defender) İstisna Rehberi";
@@ -4310,7 +6348,7 @@ namespace RobloxDPITurbo
                 dlg.ClientSize = new Size(Dpi(500), Dpi(230));
                 dlg.BackColor = ThemeSurface;
                 dlg.ForeColor = ThemeText;
-                dlg.Font = new Font("Segoe UI", 9.0F, FontStyle.Regular);
+                dlg.Font = dlgFont;
                 dlg.HandleCreated += delegate(object sender, EventArgs e)
                 {
                     ApplyDarkTitleBar(dlg.Handle);
@@ -4361,7 +6399,7 @@ namespace RobloxDPITurbo
 
                 try
                 {
-                    List<string> domains = ParseDomainLinesFromEditor();
+                    List<string> domains = _editingWhitelist ? ReadBlacklistLinesForExport() : ParseDomainLinesFromEditor();
                     string json = BuildSettingsJsonText(domains);
                     File.WriteAllText(sfd.FileName, json, new UTF8Encoding(false));
                     QueueLog(string.Format("[OK] Profil dışa aktarıldı ({0} alan adı).", domains.Count));
@@ -4374,6 +6412,31 @@ namespace RobloxDPITurbo
                     MessageBox.Show("Profil dışa aktarılamadı:\n" + msg, "Hata", MessageBoxButtons.OK, MessageBoxIcon.Error);
                 }
             }
+        }
+
+        private List<string> ReadBlacklistLinesForExport()
+        {
+            List<string> result = new List<string>();
+            try
+            {
+                if (!File.Exists(_blacklistPath))
+                {
+                    return result;
+                }
+                string[] lines = File.ReadAllLines(_blacklistPath, Encoding.UTF8);
+                for (int i = 0; i < lines.Length; i++)
+                {
+                    string trimmed = lines[i] != null ? lines[i].Trim() : string.Empty;
+                    if (!string.IsNullOrEmpty(trimmed) && !trimmed.StartsWith("#"))
+                    {
+                        result.Add(trimmed);
+                    }
+                }
+            }
+            catch
+            {
+            }
+            return result;
         }
 
         private void ImportProfileFromFile()
@@ -4392,33 +6455,65 @@ namespace RobloxDPITurbo
                 {
                     string json = File.ReadAllText(ofd.FileName, Encoding.UTF8);
                     _isInitializing = true;
+                    _pendingCompactMode = _isCompactMode;
                     ApplyJsonSettings(json);
 
                     List<string> importedDomains;
+                    bool savedImportedDomains = false;
                     if (TryParseJsonStringArray(json, "Domains", out importedDomains) && importedDomains.Count > 0)
                     {
-                        _txtDomainList.Text = string.Join(Environment.NewLine, importedDomains.ToArray()) + Environment.NewLine;
+                        if (_editingWhitelist)
+                        {
+                            _editingWhitelist = false;
+                            UpdateEditorModeButtons();
+                        }
+                        string normalizedDomains = string.Join(Environment.NewLine, importedDomains.ToArray()) + Environment.NewLine;
+                        _txtDomainList.Text = normalizedDomains;
                         UpdateDomainCountLabel();
+
+                        try
+                        {
+                            string listDir = Path.GetDirectoryName(_blacklistPath);
+                            if (!string.IsNullOrEmpty(listDir) && !Directory.Exists(listDir))
+                            {
+                                Directory.CreateDirectory(listDir);
+                            }
+                            File.WriteAllText(_blacklistPath, normalizedDomains, new UTF8Encoding(false));
+                            savedImportedDomains = true;
+                        }
+                        catch
+                        {
+                        }
                     }
                     _isInitializing = false;
+
+                    if (_pendingCompactMode != _isCompactMode)
+                    {
+                        ApplyCompactMode(_pendingCompactMode);
+                    }
+                    SetMiniOverlayVisible(_chkMiniOverlay != null && _chkMiniOverlay.Checked);
 
                     SavePreferences();
                     RebuildTrayDnsSubmenu();
                     SyncTraySelectionMenus();
                     UpdateSniSubtitleLabel();
+                    SyncCompactViewLabels();
 
+                    _gameAbsentTicks = 0;
                     if (_chkGameMode.Checked)
                     {
                         _gameDetectTimer.Start();
                     }
                     else
                     {
+                        _startedByGameMode = false;
                         _gameDetectTimer.Stop();
                     }
 
                     QueueLog("[OK] Profil ayarları içe aktarıldı.");
                     if (_engine.IsRunning)
                     {
+                        TryExportWarmDohCache();
                         _engine.Stop();
                         StartEngineInternal(false);
                     }
@@ -4427,7 +6522,10 @@ namespace RobloxDPITurbo
                         TriggerBackgroundCdnPing();
                     }
 
-                    MessageBox.Show("Profil başarıyla içe aktarıldı. Alan adı listeniz değiştiyse diske yazmak için 'Listeyi Kaydet'e tıklayın.", "VeloDPI", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    string doneMsg = savedImportedDomains
+                        ? "Profil ve alan adı listesi başarıyla içe aktarıldı ve kaydedildi."
+                        : "Profil başarıyla içe aktarıldı.";
+                    MessageBox.Show(doneMsg, "VeloDPI", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 }
                 catch (Exception ex)
                 {
@@ -4441,6 +6539,12 @@ namespace RobloxDPITurbo
 
         private void ApplyDomainPreset(int presetKind)
         {
+            if (_editingWhitelist)
+            {
+                _editingWhitelist = false;
+                UpdateEditorModeButtons();
+            }
+
             string presetName;
             string content;
 
@@ -4511,45 +6615,73 @@ namespace RobloxDPITurbo
             return cleanLines;
         }
 
+        private void UpdateEditorModeButtons()
+        {
+            if (_btnEditBlacklist != null)
+            {
+                _btnEditBlacklist.BackColor = _editingWhitelist ? ThemeHover : ThemeBlue;
+            }
+            if (_btnEditWhitelist != null)
+            {
+                _btnEditWhitelist.BackColor = _editingWhitelist ? ThemeEmeraldDark : ThemeHover;
+            }
+
+            bool showPresets = !_editingWhitelist;
+            if (_lblPresets != null) _lblPresets.Visible = showPresets;
+            if (_btnPresetRobloxDiscord != null) _btnPresetRobloxDiscord.Visible = showPresets;
+            if (_btnPresetRobloxOnly != null) _btnPresetRobloxOnly.Visible = showPresets;
+            if (_btnPresetDiscordOnly != null) _btnPresetDiscordOnly.Visible = showPresets;
+            if (_btnPresetTurkiyeGenel != null) _btnPresetTurkiyeGenel.Visible = showPresets;
+            if (_lblPresetHint != null) _lblPresetHint.Visible = showPresets;
+            if (_lblWhitelistInfo != null) _lblWhitelistInfo.Visible = _editingWhitelist;
+        }
+
         private void LoadDomainList(bool logAction)
         {
+            string targetPath = _editingWhitelist ? _whitelistPath : _blacklistPath;
+            string relDisplay = _editingWhitelist ? RelativeWhitelistDisplay : RelativeBlacklistDisplay;
+            string listKindName = _editingWhitelist ? "Hariç tutma (Whitelist) listesi" : "Alan adı listesi";
+
             try
             {
-                if (!File.Exists(_blacklistPath))
+                if (!File.Exists(targetPath))
                 {
                     _txtDomainList.Text = string.Empty;
-                    _lblDomainCount.Text = "Liste dosyası bulunamadı: " + RelativeBlacklistDisplay;
+                    _lblDomainCount.Text = "Liste bulunamadı: " + relDisplay;
                     if (logAction)
                     {
-                        QueueLog("[UYARI] Alan adı listesi dosyası bulunamadı: " + RelativeBlacklistDisplay);
+                        QueueLog("[UYARI] " + listKindName + " dosyası bulunamadı: " + relDisplay);
                     }
                     return;
                 }
 
-                string content = File.ReadAllText(_blacklistPath, Encoding.UTF8);
+                string content = File.ReadAllText(targetPath, Encoding.UTF8);
                 _txtDomainList.Text = content;
                 UpdateDomainCountLabel();
 
                 if (logAction)
                 {
-                    QueueLog("[OK] Alan adı listesi diskten yenilendi.");
+                    QueueLog("[OK] " + listKindName + " diskten yenilendi.");
                 }
             }
             catch (Exception ex)
             {
                 if (logAction)
                 {
-                    QueueLog("[HATA] Alan adı listesi okunamadı: " + ex.Message);
+                    QueueLog("[HATA] " + listKindName + " okunamadı: " + ex.Message);
                 }
-                MessageBox.Show("Alan adı listesi okunamadı:\n" + SanitizeText(ex.Message), "Hata", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show(listKindName + " okunamadı:\n" + SanitizeText(ex.Message), "Hata", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
 
         private void SaveDomainList()
         {
+            string targetPath = _editingWhitelist ? _whitelistPath : _blacklistPath;
+            string listKindName = _editingWhitelist ? "Hariç tutma (Whitelist) listesi" : "Alan adı listesi";
+
             try
             {
-                string dir = Path.GetDirectoryName(_blacklistPath);
+                string dir = Path.GetDirectoryName(targetPath);
                 if (!string.IsNullOrEmpty(dir) && !Directory.Exists(dir))
                 {
                     Directory.CreateDirectory(dir);
@@ -4562,17 +6694,32 @@ namespace RobloxDPITurbo
                     normalized += Environment.NewLine;
                 }
 
-                File.WriteAllText(_blacklistPath, normalized, new UTF8Encoding(false));
+                File.WriteAllText(targetPath, normalized, new UTF8Encoding(false));
                 _txtDomainList.Text = normalized;
                 UpdateDomainCountLabel();
 
-                QueueLog(string.Format("[OK] Alan adı listesi kaydedildi ({0} satır).", cleanLines.Count));
+                QueueLog(string.Format("[OK] {0} kaydedildi ({1} satır).", listKindName, cleanLines.Count));
 
-                if (_engine.IsRunning && GetSelectedMode() == DpiMode.FilteredRobloxDiscord)
+                if (_editingWhitelist)
                 {
-                    QueueLog("[BİLGİ] Filtreli mod aktif olduğu için yeni liste ile motor yeniden başlatılıyor...");
-                    _engine.Stop();
-                    StartEngineInternal(false);
+                    if (_engine.IsRunning)
+                    {
+                        _engine.ReloadExcludeList(_whitelistPath);
+                    }
+                    MessageBox.Show(
+                        string.Format("Hariç tutma (Whitelist) listesi kaydedildi ({0} kayıt){1}.", cleanLines.Count, _engine.IsRunning ? " ve canlı motora uygulandı" : string.Empty),
+                        "VeloDPI",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Information);
+                }
+                else if (_engine.IsRunning && GetSelectedMode() == DpiMode.FilteredRobloxDiscord)
+                {
+                    _engine.ReloadBlacklist(_blacklistPath);
+                    MessageBox.Show(
+                        string.Format("Alan adı listesi kaydedildi ({0} kayıt) ve filtreli motora anında uygulandı.", cleanLines.Count),
+                        "VeloDPI",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Information);
                 }
                 else
                 {
@@ -4585,9 +6732,135 @@ namespace RobloxDPITurbo
             }
             catch (Exception ex)
             {
-                QueueLog("[HATA] Alan adı listesi kaydedilemedi: " + ex.Message);
+                QueueLog("[HATA] " + listKindName + " kaydedilemedi: " + ex.Message);
                 MessageBox.Show("Liste kaydedilemedi:\n" + SanitizeText(ex.Message), "Hata", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
+        }
+
+        private void PerformQuickAddDomain()
+        {
+            if (_txtQuickAddDomain == null || _txtDomainList == null)
+            {
+                return;
+            }
+
+            string raw = _txtQuickAddDomain.Text;
+            string cleanDomain = NetworkTools.ExtractCleanDomainFromInput(raw);
+            if (string.IsNullOrEmpty(cleanDomain))
+            {
+                QueueLog("[LİSTE] Geçersiz URL veya alan adı girildi; ekleme yapılmadı.");
+                _txtQuickAddDomain.Focus();
+                _txtQuickAddDomain.SelectAll();
+                return;
+            }
+
+            List<string> existing = ParseDomainLinesFromEditor();
+            for (int i = 0; i < existing.Count; i++)
+            {
+                string line = existing[i];
+                if (!line.StartsWith("#") && string.Equals(line, cleanDomain, StringComparison.OrdinalIgnoreCase))
+                {
+                    QueueLog(string.Format("[LİSTE] Alan adı zaten listede mevcut: {0}", cleanDomain));
+                    _txtQuickAddDomain.Text = string.Empty;
+                    SelectDomainMatchInEditor(cleanDomain, true);
+                    return;
+                }
+            }
+
+            string curText = _txtDomainList.Text ?? string.Empty;
+            if (curText.Length == 0)
+            {
+                _txtDomainList.Text = cleanDomain + Environment.NewLine;
+            }
+            else if (curText.EndsWith("\n"))
+            {
+                _txtDomainList.AppendText(cleanDomain + Environment.NewLine);
+            }
+            else
+            {
+                _txtDomainList.AppendText(Environment.NewLine + cleanDomain + Environment.NewLine);
+            }
+
+            _txtQuickAddDomain.Text = string.Empty;
+            UpdateDomainCountLabel();
+            UpdateDomainSearchMatches(false);
+            QueueLog(string.Format("[LİSTE] Alan adı editöre eklendi: {0} (Kalıcı yapmak için 'Listeyi Kaydet'e basın.)", cleanDomain));
+        }
+
+        private void UpdateDomainSearchMatches(bool scrollToFirst)
+        {
+            if (_txtSearchDomain == null || _lblSearchMatch == null || _txtDomainList == null)
+            {
+                return;
+            }
+
+            string query = (_txtSearchDomain.Text ?? string.Empty).Trim();
+            if (string.IsNullOrEmpty(query))
+            {
+                _lblSearchMatch.Text = "0 satır";
+                _lblSearchMatch.ForeColor = ThemeMuted;
+                return;
+            }
+
+            int matchCount = SelectDomainMatchInEditor(query, scrollToFirst);
+            _lblSearchMatch.Text = string.Format("{0} satır", matchCount);
+            _lblSearchMatch.ForeColor = matchCount > 0 ? ThemeEmerald : ThemeAmber;
+        }
+
+        private int SelectDomainMatchInEditor(string query, bool scrollToFirst)
+        {
+            if (_txtDomainList == null || string.IsNullOrEmpty(query))
+            {
+                return 0;
+            }
+
+            string text = _txtDomainList.Text ?? string.Empty;
+            int matchCount = 0;
+            int firstMatchStart = -1;
+            int firstMatchLen = 0;
+
+            int idx = 0;
+            while (idx <= text.Length)
+            {
+                int nl = text.IndexOf('\n', idx);
+                int rawEnd = (nl >= 0) ? nl : text.Length;
+                int lineLen = rawEnd - idx;
+                if (lineLen > 0 && text[idx + lineLen - 1] == '\r')
+                {
+                    lineLen--;
+                }
+
+                if (lineLen > 0)
+                {
+                    string line = text.Substring(idx, lineLen);
+                    string trimmed = line.Trim();
+                    if (trimmed.Length > 0 && trimmed.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0)
+                    {
+                        matchCount++;
+                        if (firstMatchStart < 0)
+                        {
+                            int hitInLine = line.IndexOf(query, StringComparison.OrdinalIgnoreCase);
+                            firstMatchStart = idx + (hitInLine >= 0 ? hitInLine : 0);
+                            firstMatchLen = query.Length;
+                        }
+                    }
+                }
+
+                if (nl < 0)
+                {
+                    break;
+                }
+                idx = nl + 1;
+            }
+
+            if (scrollToFirst && firstMatchStart >= 0 && firstMatchLen > 0 && firstMatchStart + firstMatchLen <= _txtDomainList.TextLength)
+            {
+                _txtDomainList.SelectionStart = firstMatchStart;
+                _txtDomainList.SelectionLength = firstMatchLen;
+                _txtDomainList.ScrollToCaret();
+            }
+
+            return matchCount;
         }
 
         private void UpdateDomainCountLabel()
@@ -4602,7 +6875,8 @@ namespace RobloxDPITurbo
                     count++;
                 }
             }
-            _lblDomainCount.Text = string.Format("Filtreli Mod Alan Adı Listesi ({0}) — {1} alan adı", RelativeBlacklistDisplay, count);
+            string relDisplay = _editingWhitelist ? RelativeWhitelistDisplay : RelativeBlacklistDisplay;
+            _lblDomainCount.Text = string.Format("{0} — {1} alan adı", relDisplay, count);
         }
 
         private void OnAutoStartCheckedChanged(object sender, EventArgs e)
@@ -4638,6 +6912,8 @@ namespace RobloxDPITurbo
 
         private void LoadPreferences()
         {
+            _pendingCompactMode = false;
+
             try
             {
                 _chkAutoStart.Checked = NetworkTools.IsAutoStartEnabled();
@@ -4679,28 +6955,16 @@ namespace RobloxDPITurbo
                             }
                         }
 
-                        object trayVal = key.GetValue("MinimizeToTray");
-                        if (trayVal is int)
-                        {
-                            _chkMinimizeToTray.Checked = ((int)trayVal) != 0;
-                        }
-
-                        object ipv6Val = key.GetValue("BlockIpv6Dns");
-                        if (ipv6Val is int)
-                        {
-                            _chkBlockIpv6Dns.Checked = ((int)ipv6Val) != 0;
-                        }
-
-                        object rtcVal = key.GetValue("EnableDiscordRtcFix");
-                        if (rtcVal is int)
-                        {
-                            _chkDiscordRtcFix.Checked = ((int)rtcVal) != 0;
-                        }
-
                         object quicVal = key.GetValue("BlockQuicInitial");
                         if (quicVal is int)
                         {
                             _chkBlockQuic.Checked = ((int)quicVal) != 0;
+                        }
+
+                        object autoHealVal = key.GetValue("AutoHealNetwork");
+                        if (autoHealVal is int)
+                        {
+                            _chkAutoHeal.Checked = ((int)autoHealVal) != 0;
                         }
 
                         object gameVal = key.GetValue("GameModeAutoStart");
@@ -4709,10 +6973,40 @@ namespace RobloxDPITurbo
                             _chkGameMode.Checked = ((int)gameVal) != 0;
                         }
 
+                        object gameAutoStopVal = key.GetValue("GameModeAutoStop");
+                        if (gameAutoStopVal is int)
+                        {
+                            _chkGameModeAutoStop.Checked = ((int)gameAutoStopVal) != 0;
+                        }
+
                         object stopFirstVal = key.GetValue("StopOnFirstPass");
                         if (stopFirstVal is int)
                         {
                             _chkStopOnFirstPass.Checked = ((int)stopFirstVal) != 0;
+                        }
+
+                        object whitelistVal = key.GetValue("EnableWhitelist");
+                        if (whitelistVal is int)
+                        {
+                            _chkEnableWhitelist.Checked = ((int)whitelistVal) != 0;
+                        }
+
+                        object miniOverlayVal = key.GetValue("MiniOverlay");
+                        if (miniOverlayVal is int)
+                        {
+                            _chkMiniOverlay.Checked = ((int)miniOverlayVal) != 0;
+                        }
+
+                        object soundVal = key.GetValue("SoundFeedback");
+                        if (soundVal is int)
+                        {
+                            _chkSoundFeedback.Checked = ((int)soundVal) != 0;
+                        }
+
+                        object compactVal = key.GetValue("CompactMode");
+                        if (compactVal is int)
+                        {
+                            _pendingCompactMode = ((int)compactVal) != 0;
                         }
                     }
                 }
@@ -4724,6 +7018,10 @@ namespace RobloxDPITurbo
 
             // Portable settings.json overrides/falls back cleanly
             LoadSettingsJson();
+            if (_chkGameModeAutoStop != null)
+            {
+                _chkGameModeAutoStop.Enabled = _chkGameMode.Checked;
+            }
         }
 
         private void TryRestoreCustomDnsOption(string rawSpec)
@@ -4754,12 +7052,15 @@ namespace RobloxDPITurbo
                         key.SetValue("ProfileIndex", _cboProfile.SelectedIndex, RegistryValueKind.DWord);
                         key.SetValue("DnsIndex", _cboDns.SelectedIndex, RegistryValueKind.DWord);
                         key.SetValue("CustomDns", _customDnsSpec != null ? _customDnsSpec : string.Empty, RegistryValueKind.String);
-                        key.SetValue("MinimizeToTray", _chkMinimizeToTray.Checked ? 1 : 0, RegistryValueKind.DWord);
-                        key.SetValue("BlockIpv6Dns", _chkBlockIpv6Dns.Checked ? 1 : 0, RegistryValueKind.DWord);
-                        key.SetValue("EnableDiscordRtcFix", _chkDiscordRtcFix.Checked ? 1 : 0, RegistryValueKind.DWord);
                         key.SetValue("BlockQuicInitial", _chkBlockQuic.Checked ? 1 : 0, RegistryValueKind.DWord);
+                        key.SetValue("AutoHealNetwork", _chkAutoHeal.Checked ? 1 : 0, RegistryValueKind.DWord);
                         key.SetValue("GameModeAutoStart", _chkGameMode.Checked ? 1 : 0, RegistryValueKind.DWord);
+                        key.SetValue("GameModeAutoStop", _chkGameModeAutoStop.Checked ? 1 : 0, RegistryValueKind.DWord);
                         key.SetValue("StopOnFirstPass", _chkStopOnFirstPass.Checked ? 1 : 0, RegistryValueKind.DWord);
+                        key.SetValue("EnableWhitelist", _chkEnableWhitelist.Checked ? 1 : 0, RegistryValueKind.DWord);
+                        key.SetValue("MiniOverlay", _chkMiniOverlay.Checked ? 1 : 0, RegistryValueKind.DWord);
+                        key.SetValue("SoundFeedback", _chkSoundFeedback.Checked ? 1 : 0, RegistryValueKind.DWord);
+                        key.SetValue("CompactMode", _isCompactMode ? 1 : 0, RegistryValueKind.DWord);
                     }
                 }
             }
@@ -4796,47 +7097,261 @@ namespace RobloxDPITurbo
 
         private void ApplyJsonSettings(string json)
         {
+            ParseNetworkProfilesFromJson(json);
+
+            string topJson = StripNestedJsonBlocks(json);
+
             string customDns;
-            if (TryParseJsonString(json, "CustomDns", out customDns))
+            if (TryParseJsonString(topJson, "CustomDns", out customDns))
             {
                 TryRestoreCustomDnsOption(customDns);
             }
 
             int intVal;
-            if (TryParseJsonInt(json, "ProfileIndex", out intVal) && intVal >= 0 && intVal < _cboProfile.Items.Count)
+            if (TryParseJsonInt(topJson, "ProfileIndex", out intVal) && intVal >= 0 && intVal < _cboProfile.Items.Count)
             {
                 _cboProfile.SelectedIndex = intVal;
             }
-            if (TryParseJsonInt(json, "DnsIndex", out intVal) && intVal >= 0 && intVal < _cboDns.Items.Count)
+            if (TryParseJsonInt(topJson, "DnsIndex", out intVal) && intVal >= 0 && intVal < _cboDns.Items.Count)
             {
                 _cboDns.SelectedIndex = intVal;
             }
 
             bool boolVal;
-            if (TryParseJsonBool(json, "MinimizeToTray", out boolVal))
-            {
-                _chkMinimizeToTray.Checked = boolVal;
-            }
-            if (TryParseJsonBool(json, "BlockIpv6Dns", out boolVal))
-            {
-                _chkBlockIpv6Dns.Checked = boolVal;
-            }
-            if (TryParseJsonBool(json, "EnableDiscordRtcFix", out boolVal))
-            {
-                _chkDiscordRtcFix.Checked = boolVal;
-            }
-            if (TryParseJsonBool(json, "BlockQuicInitial", out boolVal))
+            if (TryParseJsonBool(topJson, "BlockQuicInitial", out boolVal))
             {
                 _chkBlockQuic.Checked = boolVal;
             }
-            if (TryParseJsonBool(json, "GameModeAutoStart", out boolVal))
+            if (TryParseJsonBool(topJson, "AutoHealNetwork", out boolVal))
+            {
+                _chkAutoHeal.Checked = boolVal;
+            }
+            if (TryParseJsonBool(topJson, "GameModeAutoStart", out boolVal))
             {
                 _chkGameMode.Checked = boolVal;
             }
-            if (TryParseJsonBool(json, "StopOnFirstPass", out boolVal))
+            if (TryParseJsonBool(topJson, "GameModeAutoStop", out boolVal))
+            {
+                _chkGameModeAutoStop.Checked = boolVal;
+            }
+            if (TryParseJsonBool(topJson, "StopOnFirstPass", out boolVal))
             {
                 _chkStopOnFirstPass.Checked = boolVal;
             }
+            if (TryParseJsonBool(topJson, "EnableWhitelist", out boolVal))
+            {
+                _chkEnableWhitelist.Checked = boolVal;
+            }
+            if (TryParseJsonBool(topJson, "MiniOverlay", out boolVal))
+            {
+                _chkMiniOverlay.Checked = boolVal;
+            }
+            if (TryParseJsonBool(topJson, "SoundFeedback", out boolVal))
+            {
+                _chkSoundFeedback.Checked = boolVal;
+            }
+            if (TryParseJsonBool(topJson, "CompactMode", out boolVal))
+            {
+                _pendingCompactMode = boolVal;
+            }
+            if (_chkGameModeAutoStop != null)
+            {
+                _chkGameModeAutoStop.Enabled = _chkGameMode.Checked;
+            }
+        }
+
+        private void ParseNetworkProfilesFromJson(string json)
+        {
+            if (string.IsNullOrEmpty(json))
+            {
+                return;
+            }
+
+            string objBlock;
+            if (!TryExtractJsonObjectBlock(json, "NetworkProfiles", out objBlock))
+            {
+                return;
+            }
+
+            _networkProfiles.Clear();
+            MatchCollection entryMatches = Regex.Matches(
+                objBlock,
+                "\"([A-Za-z0-9_-]+)\"\\s*:\\s*\\{([^}]*)\\}",
+                RegexOptions.Singleline);
+
+            for (int i = 0; i < entryMatches.Count && _networkProfiles.Count < MaxNetworkProfiles; i++)
+            {
+                string fpKey = entryMatches[i].Groups[1].Value.Trim();
+                string entryBody = entryMatches[i].Groups[2].Value;
+                if (string.IsNullOrEmpty(fpKey) || string.IsNullOrEmpty(entryBody))
+                {
+                    continue;
+                }
+
+                NetworkProfileEntry entry = new NetworkProfileEntry();
+                int modeInt;
+                if (TryParseJsonInt(entryBody, "Mode", out modeInt) && Enum.IsDefined(typeof(DpiMode), modeInt))
+                {
+                    entry.Mode = (DpiMode)modeInt;
+                }
+                else
+                {
+                    entry.Mode = DpiMode.ZeroStutterAutoTtl;
+                }
+
+                string dnsEp;
+                entry.DnsEndpoint = TryParseJsonString(entryBody, "DnsEndpoint", out dnsEp) && !string.IsNullOrEmpty(dnsEp)
+                    ? dnsEp
+                    : "1.1.1.1";
+
+                bool useDoh;
+                entry.UseDohProxy = TryParseJsonBool(entryBody, "UseDohProxy", out useDoh) && useDoh;
+
+                string dohUrl;
+                entry.DohUrl = TryParseJsonString(entryBody, "DohUrl", out dohUrl) && !string.IsNullOrEmpty(dohUrl)
+                    ? DpiEngine.NormalizeDohEndpointUrl(dohUrl)
+                    : string.Empty;
+
+                bool blockQuic;
+                entry.BlockQuicInitial = !TryParseJsonBool(entryBody, "BlockQuicInitial", out blockQuic) || blockQuic;
+                entry.UpdatedUtc = DateTime.UtcNow;
+
+                _networkProfiles[fpKey] = entry;
+            }
+        }
+
+        private static string StripNestedJsonBlocks(string json)
+        {
+            if (string.IsNullOrEmpty(json))
+            {
+                return string.Empty;
+            }
+
+            StringBuilder sb = new StringBuilder(json.Length);
+            int depth = 0;
+            bool inString = false;
+            bool escape = false;
+
+            for (int i = 0; i < json.Length; i++)
+            {
+                char c = json[i];
+                if (inString)
+                {
+                    if (depth <= 1)
+                    {
+                        sb.Append(c);
+                    }
+                    if (escape)
+                    {
+                        escape = false;
+                    }
+                    else if (c == '\\')
+                    {
+                        escape = true;
+                    }
+                    else if (c == '"')
+                    {
+                        inString = false;
+                    }
+                    continue;
+                }
+
+                if (c == '"')
+                {
+                    inString = true;
+                    if (depth <= 1)
+                    {
+                        sb.Append(c);
+                    }
+                    continue;
+                }
+
+                if (c == '{' || c == '[')
+                {
+                    depth++;
+                    if (depth <= 1)
+                    {
+                        sb.Append(c);
+                    }
+                    continue;
+                }
+
+                if (c == '}' || c == ']')
+                {
+                    if (depth <= 1)
+                    {
+                        sb.Append(c);
+                    }
+                    if (depth > 0)
+                    {
+                        depth--;
+                    }
+                    continue;
+                }
+
+                if (depth <= 1)
+                {
+                    sb.Append(c);
+                }
+            }
+
+            return sb.ToString();
+        }
+
+        private static bool TryExtractJsonObjectBlock(string json, string key, out string innerBlock)
+        {
+            innerBlock = string.Empty;
+            Match m = Regex.Match(json, "\"" + Regex.Escape(key) + "\"\\s*:\\s*\\{", RegexOptions.IgnoreCase);
+            if (!m.Success)
+            {
+                return false;
+            }
+
+            int startIdx = m.Index + m.Length;
+            int depth = 1;
+            bool inString = false;
+            bool escape = false;
+
+            for (int i = startIdx; i < json.Length; i++)
+            {
+                char c = json[i];
+                if (inString)
+                {
+                    if (escape)
+                    {
+                        escape = false;
+                    }
+                    else if (c == '\\')
+                    {
+                        escape = true;
+                    }
+                    else if (c == '"')
+                    {
+                        inString = false;
+                    }
+                    continue;
+                }
+
+                if (c == '"')
+                {
+                    inString = true;
+                }
+                else if (c == '{')
+                {
+                    depth++;
+                }
+                else if (c == '}')
+                {
+                    depth--;
+                    if (depth == 0)
+                    {
+                        innerBlock = json.Substring(startIdx, i - startIdx);
+                        return true;
+                    }
+                }
+            }
+
+            return false;
         }
 
         private void SaveSettingsJson()
@@ -4859,14 +7374,43 @@ namespace RobloxDPITurbo
             sb.AppendLine(string.Format("  \"ProfileIndex\": {0},", _cboProfile.SelectedIndex));
             sb.AppendLine(string.Format("  \"DnsIndex\": {0},", _cboDns.SelectedIndex));
             sb.AppendLine(string.Format("  \"CustomDns\": \"{0}\",", EscapeJsonString(_customDnsSpec != null ? _customDnsSpec : string.Empty)));
-            sb.AppendLine(string.Format("  \"MinimizeToTray\": {0},", _chkMinimizeToTray.Checked ? "true" : "false"));
-            sb.AppendLine(string.Format("  \"BlockIpv6Dns\": {0},", _chkBlockIpv6Dns.Checked ? "true" : "false"));
-            sb.AppendLine(string.Format("  \"EnableDiscordRtcFix\": {0},", _chkDiscordRtcFix.Checked ? "true" : "false"));
             sb.AppendLine(string.Format("  \"BlockQuicInitial\": {0},", _chkBlockQuic.Checked ? "true" : "false"));
+            sb.AppendLine(string.Format("  \"AutoHealNetwork\": {0},", _chkAutoHeal.Checked ? "true" : "false"));
             sb.AppendLine(string.Format("  \"GameModeAutoStart\": {0},", _chkGameMode.Checked ? "true" : "false"));
+            sb.AppendLine(string.Format("  \"GameModeAutoStop\": {0},", _chkGameModeAutoStop.Checked ? "true" : "false"));
+            sb.AppendLine(string.Format("  \"StopOnFirstPass\": {0},", _chkStopOnFirstPass.Checked ? "true" : "false"));
+            sb.AppendLine(string.Format("  \"EnableWhitelist\": {0},", _chkEnableWhitelist.Checked ? "true" : "false"));
+            sb.AppendLine(string.Format("  \"MiniOverlay\": {0},", _chkMiniOverlay.Checked ? "true" : "false"));
+            sb.AppendLine(string.Format("  \"SoundFeedback\": {0},", _chkSoundFeedback.Checked ? "true" : "false"));
+            sb.AppendLine(string.Format("  \"CompactMode\": {0},", _isCompactMode ? "true" : "false"));
+
+            string npComma = (optionalDomains != null) ? "," : string.Empty;
+            List<KeyValuePair<string, NetworkProfileEntry>> validProfiles = new List<KeyValuePair<string, NetworkProfileEntry>>(_networkProfiles.Count);
+            foreach (KeyValuePair<string, NetworkProfileEntry> kv in _networkProfiles)
+            {
+                if (kv.Value != null && !string.IsNullOrEmpty(kv.Key))
+                {
+                    validProfiles.Add(kv);
+                }
+            }
+
+            sb.AppendLine("  \"NetworkProfiles\": {");
+            for (int npIdx = 0; npIdx < validProfiles.Count; npIdx++)
+            {
+                KeyValuePair<string, NetworkProfileEntry> kv = validProfiles[npIdx];
+                string entryComma = (npIdx + 1 < validProfiles.Count) ? "," : string.Empty;
+                sb.AppendLine(string.Format("    \"{0}\": {{", EscapeJsonString(kv.Key)));
+                sb.AppendLine(string.Format("      \"Mode\": {0},", (int)kv.Value.Mode));
+                sb.AppendLine(string.Format("      \"DnsEndpoint\": \"{0}\",", EscapeJsonString(kv.Value.DnsEndpoint ?? "1.1.1.1")));
+                sb.AppendLine(string.Format("      \"UseDohProxy\": {0},", kv.Value.UseDohProxy ? "true" : "false"));
+                sb.AppendLine(string.Format("      \"DohUrl\": \"{0}\",", EscapeJsonString(kv.Value.DohUrl ?? string.Empty)));
+                sb.AppendLine(string.Format("      \"BlockQuicInitial\": {0}", kv.Value.BlockQuicInitial ? "true" : "false"));
+                sb.AppendLine(string.Format("    }}{0}", entryComma));
+            }
+            sb.AppendLine("  }" + npComma);
+
             if (optionalDomains != null)
             {
-                sb.AppendLine(string.Format("  \"StopOnFirstPass\": {0},", _chkStopOnFirstPass.Checked ? "true" : "false"));
                 sb.AppendLine("  \"Domains\": [");
                 for (int i = 0; i < optionalDomains.Count; i++)
                 {
@@ -4874,10 +7418,6 @@ namespace RobloxDPITurbo
                     sb.AppendLine(string.Format("    \"{0}\"{1}", EscapeJsonString(optionalDomains[i]), comma));
                 }
                 sb.AppendLine("  ]");
-            }
-            else
-            {
-                sb.AppendLine(string.Format("  \"StopOnFirstPass\": {0}", _chkStopOnFirstPass.Checked ? "true" : "false"));
             }
             sb.AppendLine("}");
             return sb.ToString();
@@ -4985,6 +7525,10 @@ namespace RobloxDPITurbo
                 {
                     _gameDetectTimer.Dispose();
                 }
+                if (_compactLogo != null)
+                {
+                    _compactLogo.Dispose();
+                }
                 if (_headerLogo != null)
                 {
                     _headerLogo.Dispose();
@@ -4997,15 +7541,218 @@ namespace RobloxDPITurbo
             base.Dispose(disposing);
         }
 
+        private sealed class NetworkProfileEntry
+        {
+            public DpiMode Mode { get; set; }
+            public string DnsEndpoint { get; set; }
+            public bool UseDohProxy { get; set; }
+            public string DohUrl { get; set; }
+            public bool BlockQuicInitial { get; set; }
+            public DateTime UpdatedUtc { get; set; }
+        }
+
+        private sealed class MiniOverlayForm : Form
+        {
+            private const int WsExTransparent = 0x00000020;
+            private const int WsExToolwindow = 0x00000080;
+            private const int WsExLayered = 0x00080000;
+            private const int WsExNoActivate = 0x08000000;
+
+            private readonly float _scale;
+            private bool _isRunning;
+            private string _bodyText = "VeloDPI • Kapalı";
+            private readonly Font _font;
+            private readonly Pen _borderPen;
+            private readonly SolidBrush _dotGreenBrush;
+            private readonly SolidBrush _dotRedBrush;
+
+            public MiniOverlayForm(float dpiScale)
+            {
+                _scale = dpiScale >= 1.0f ? dpiScale : 1.0f;
+                _font = new Font("Segoe UI", 8.5F, FontStyle.Bold);
+                _borderPen = new Pen(Color.FromArgb(71, 85, 105), 1.0F);
+                _dotGreenBrush = new SolidBrush(ThemeEmerald);
+                _dotRedBrush = new SolidBrush(ThemeRed);
+
+                this.FormBorderStyle = FormBorderStyle.None;
+                this.ShowInTaskbar = false;
+                this.TopMost = true;
+                this.StartPosition = FormStartPosition.Manual;
+                this.Size = new Size(ScalePx(268), ScalePx(30));
+                this.BackColor = ThemeBg;
+                this.ForeColor = ThemeText;
+                this.Opacity = 0.88;
+                this.Text = "● VeloDPI • Kapalı";
+                this.DoubleBuffered = true;
+                this.SetStyle(
+                    ControlStyles.OptimizedDoubleBuffer |
+                    ControlStyles.AllPaintingInWmPaint |
+                    ControlStyles.UserPaint,
+                    true);
+
+                UpdateRoundedRegion();
+                PositionTopRight();
+            }
+
+            private int ScalePx(int px)
+            {
+                return (int)Math.Round(px * _scale);
+            }
+
+            protected override CreateParams CreateParams
+            {
+                get
+                {
+                    CreateParams cp = base.CreateParams;
+                    cp.ExStyle |= WsExTransparent | WsExLayered | WsExToolwindow | WsExNoActivate;
+                    return cp;
+                }
+            }
+
+            protected override bool ShowWithoutActivation
+            {
+                get { return true; }
+            }
+
+            public void PositionTopRight()
+            {
+                try
+                {
+                    Rectangle wa = Screen.PrimaryScreen != null
+                        ? Screen.PrimaryScreen.WorkingArea
+                        : new Rectangle(0, 0, 1280, 800);
+                    this.Location = new Point(wa.Right - this.Width - ScalePx(18), wa.Top + ScalePx(14));
+                }
+                catch
+                {
+                }
+            }
+
+            public void UpdateStatus(bool isRunning, string pingText, string regionText)
+            {
+                string nextBody;
+                if (!isRunning)
+                {
+                    nextBody = "VeloDPI • Kapalı";
+                }
+                else
+                {
+                    string safePing = string.IsNullOrEmpty(pingText) ? "-" : pingText;
+                    string safeRegion = string.IsNullOrEmpty(regionText) ? "Hazır" : regionText;
+                    nextBody = string.Format("VeloDPI • {0} • {1}", safePing, safeRegion);
+                }
+
+                if (_isRunning == isRunning && string.Equals(_bodyText, nextBody, StringComparison.Ordinal))
+                {
+                    return;
+                }
+
+                _isRunning = isRunning;
+                _bodyText = nextBody;
+                this.Text = "● " + nextBody;
+                this.Invalidate();
+            }
+
+            protected override void OnResize(EventArgs e)
+            {
+                base.OnResize(e);
+                UpdateRoundedRegion();
+            }
+
+            private void UpdateRoundedRegion()
+            {
+                try
+                {
+                    if (this.Width < 12 || this.Height < 12)
+                    {
+                        return;
+                    }
+                    using (GraphicsPath path = CreateRoundedRectPath(0, 0, this.Width, this.Height, Math.Min(this.Height - 2, ScalePx(26))))
+                    {
+                        Region nextRegion = new Region(path);
+                        Region oldRegion = this.Region;
+                        this.Region = nextRegion;
+                        if (oldRegion != null)
+                        {
+                            oldRegion.Dispose();
+                        }
+                    }
+                }
+                catch
+                {
+                }
+            }
+
+            private static GraphicsPath CreateRoundedRectPath(int x, int y, int w, int h, int diameter)
+            {
+                GraphicsPath gp = new GraphicsPath();
+                int d = Math.Max(2, Math.Min(diameter, Math.Min(w, h) - 1));
+                gp.AddArc(x, y, d, d, 180, 90);
+                gp.AddArc(x + w - d, y, d, d, 270, 90);
+                gp.AddArc(x + w - d, y + h - d, d, d, 0, 90);
+                gp.AddArc(x, y + h - d, d, d, 90, 90);
+                gp.CloseFigure();
+                return gp;
+            }
+
+            protected override void OnPaint(PaintEventArgs e)
+            {
+                base.OnPaint(e);
+                e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
+
+                using (GraphicsPath borderPath = CreateRoundedRectPath(0, 0, this.Width - 1, this.Height - 1, Math.Min(this.Height - 2, ScalePx(26))))
+                {
+                    e.Graphics.DrawPath(_borderPen, borderPath);
+                }
+
+                SolidBrush dotBrush = _isRunning ? _dotGreenBrush : _dotRedBrush;
+                int dotSize = Math.Max(6, ScalePx(8));
+                int dotX = ScalePx(12);
+                int dotY = (this.Height - dotSize) / 2;
+                e.Graphics.FillEllipse(dotBrush, dotX, dotY, dotSize, dotSize);
+
+                int textLeft = dotX + dotSize + ScalePx(6);
+                Rectangle textRect = new Rectangle(textLeft, 0, Math.Max(10, this.Width - textLeft - ScalePx(8)), this.Height);
+                TextRenderer.DrawText(
+                    e.Graphics,
+                    _bodyText,
+                    _font,
+                    textRect,
+                    ThemeText,
+                    TextFormatFlags.VerticalCenter | TextFormatFlags.Left | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
+            }
+
+            protected override void Dispose(bool disposing)
+            {
+                if (disposing)
+                {
+                    if (_font != null) _font.Dispose();
+                    if (_borderPen != null) _borderPen.Dispose();
+                    if (_dotGreenBrush != null) _dotGreenBrush.Dispose();
+                    if (_dotRedBrush != null) _dotRedBrush.Dispose();
+                    if (this.Region != null)
+                    {
+                        this.Region.Dispose();
+                        this.Region = null;
+                    }
+                }
+                base.Dispose(disposing);
+            }
+        }
+
         private sealed class ProfileOption
         {
             public readonly DpiMode Mode;
+            public readonly string ShortName;
             public readonly string DisplayName;
+            public readonly string TooltipText;
 
-            public ProfileOption(DpiMode mode, string displayName)
+            public ProfileOption(DpiMode mode, string shortName, string displayName, string tooltipText)
             {
                 Mode = mode;
+                ShortName = shortName;
                 DisplayName = displayName;
+                TooltipText = tooltipText;
             }
 
             public override string ToString()
@@ -5080,6 +7827,201 @@ namespace RobloxDPITurbo
             }
         }
 
+        private sealed class MiniSparklineControl : Control
+        {
+            private const int Capacity = 40;
+            private readonly float[] _samples = new float[Capacity];
+            private readonly PointF[] _linePoints = new PointF[Capacity];
+            private readonly GraphicsPath _linePath = new GraphicsPath();
+            private readonly GraphicsPath _fillPath = new GraphicsPath();
+            private int _head;
+            private int _count;
+            private Color _lineColor = ThemeBlue;
+            private Pen _baselinePen;
+            private Pen _linePen;
+            private SolidBrush _fillBrush;
+            private SolidBrush _dotBrush;
+
+            public MiniSparklineControl()
+            {
+                this.DoubleBuffered = true;
+                this.SetStyle(
+                    ControlStyles.OptimizedDoubleBuffer |
+                    ControlStyles.AllPaintingInWmPaint |
+                    ControlStyles.UserPaint |
+                    ControlStyles.ResizeRedraw |
+                    ControlStyles.SupportsTransparentBackColor,
+                    true);
+                this.BackColor = Color.Transparent;
+                RebuildGdiResources();
+            }
+
+            public Color LineColor
+            {
+                get { return _lineColor; }
+                set
+                {
+                    if (_lineColor != value)
+                    {
+                        _lineColor = value;
+                        RebuildGdiResources();
+                        this.Invalidate();
+                    }
+                }
+            }
+
+            public void Push(float value)
+            {
+                if (float.IsNaN(value) || float.IsInfinity(value) || value < 0.0f)
+                {
+                    value = 0.0f;
+                }
+                _samples[_head] = value;
+                _head = (_head + 1) % Capacity;
+                if (_count < Capacity)
+                {
+                    _count++;
+                }
+                this.Invalidate();
+            }
+
+            public void Reset()
+            {
+                _head = 0;
+                _count = 0;
+                this.Invalidate();
+            }
+
+            private void RebuildGdiResources()
+            {
+                DisposeGdiResources();
+                _baselinePen = new Pen(Color.FromArgb(48, 148, 163, 184), 1.0f);
+                _linePen = new Pen(_lineColor, 1.5f);
+                _linePen.LineJoin = LineJoin.Round;
+                _linePen.StartCap = LineCap.Round;
+                _linePen.EndCap = LineCap.Round;
+                _fillBrush = new SolidBrush(Color.FromArgb(42, _lineColor.R, _lineColor.G, _lineColor.B));
+                _dotBrush = new SolidBrush(_lineColor);
+            }
+
+            private void DisposeGdiResources()
+            {
+                if (_baselinePen != null) { _baselinePen.Dispose(); _baselinePen = null; }
+                if (_linePen != null) { _linePen.Dispose(); _linePen = null; }
+                if (_fillBrush != null) { _fillBrush.Dispose(); _fillBrush = null; }
+                if (_dotBrush != null) { _dotBrush.Dispose(); _dotBrush = null; }
+            }
+
+            protected override void OnPaint(PaintEventArgs e)
+            {
+                base.OnPaint(e);
+                int w = this.ClientSize.Width;
+                int h = this.ClientSize.Height;
+                if (w < 4 || h < 4)
+                {
+                    return;
+                }
+
+                float bottomY = h - 2.0f;
+                float topY = 2.0f;
+                float drawH = bottomY - topY;
+
+                if (_baselinePen != null)
+                {
+                    e.Graphics.DrawLine(_baselinePen, 0.0f, bottomY, w - 1.0f, bottomY);
+                }
+
+                if (_count <= 0)
+                {
+                    return;
+                }
+
+                int startIdx = (_count < Capacity) ? 0 : _head;
+                float minVal = float.MaxValue;
+                float maxVal = float.MinValue;
+                for (int i = 0; i < _count; i++)
+                {
+                    float v = _samples[(startIdx + i) % Capacity];
+                    if (v < minVal) minVal = v;
+                    if (v > maxVal) maxVal = v;
+                }
+
+                float range = maxVal - minVal;
+                float lo = minVal - (range > 1.0f ? range * 0.20f : 1.0f);
+                if (lo < 0.0f) lo = 0.0f;
+                float hi = maxVal + (range > 1.0f ? range * 0.15f : 2.0f);
+                if (hi <= lo + 1.0f) hi = lo + 4.0f;
+                float span = hi - lo;
+
+                e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
+
+                if (_count == 1)
+                {
+                    float norm = (_samples[startIdx] - lo) / span;
+                    if (norm < 0.0f) norm = 0.0f;
+                    if (norm > 1.0f) norm = 1.0f;
+                    float y = bottomY - (norm * drawH);
+                    if (_linePen != null)
+                    {
+                        e.Graphics.DrawLine(_linePen, 0.0f, y, w - 1.0f, y);
+                    }
+                    if (_dotBrush != null)
+                    {
+                        e.Graphics.FillEllipse(_dotBrush, w - 5.0f, y - 2.0f, 4.0f, 4.0f);
+                    }
+                    return;
+                }
+
+                float stepX = (w - 3.0f) / (_count - 1);
+                _linePath.Reset();
+                _fillPath.Reset();
+
+                for (int i = 0; i < _count; i++)
+                {
+                    float v = _samples[(startIdx + i) % Capacity];
+                    float norm = (v - lo) / span;
+                    if (norm < 0.0f) norm = 0.0f;
+                    if (norm > 1.0f) norm = 1.0f;
+                    float x = 1.0f + (i * stepX);
+                    float y = bottomY - (norm * drawH);
+                    _linePoints[i] = new PointF(x, y);
+                }
+
+                for (int i = 0; i < _count - 1; i++)
+                {
+                    _linePath.AddLine(_linePoints[i], _linePoints[i + 1]);
+                }
+
+                _fillPath.AddLine(_linePoints[0].X, bottomY, _linePoints[0].X, _linePoints[0].Y);
+                for (int i = 0; i < _count - 1; i++)
+                {
+                    _fillPath.AddLine(_linePoints[i], _linePoints[i + 1]);
+                }
+                _fillPath.AddLine(_linePoints[_count - 1].X, _linePoints[_count - 1].Y, _linePoints[_count - 1].X, bottomY);
+                _fillPath.CloseFigure();
+
+                if (_fillBrush != null)
+                {
+                    e.Graphics.FillPath(_fillBrush, _fillPath);
+                }
+                if (_linePen != null)
+                {
+                    e.Graphics.DrawPath(_linePen, _linePath);
+                }
+            }
+
+            protected override void Dispose(bool disposing)
+            {
+                if (disposing)
+                {
+                    DisposeGdiResources();
+                    _linePath.Dispose();
+                    _fillPath.Dispose();
+                }
+                base.Dispose(disposing);
+            }
+        }
+
         private sealed class DarkDataGridView : DataGridView
         {
             public DarkDataGridView()
@@ -5097,9 +8039,13 @@ namespace RobloxDPITurbo
 
             protected override void OnRenderItemText(ToolStripItemTextRenderEventArgs e)
             {
-                if (e.Item is ToolStripMenuItem && e.Item.ForeColor == ThemeRed)
+                if (e.Item is ToolStripMenuItem && !e.Item.Enabled)
                 {
-                    e.TextColor = ThemeRed;
+                    e.TextColor = ThemeMuted;
+                }
+                else if (e.Item is ToolStripMenuItem && (e.Item.ForeColor == ThemeRed || e.Item.ForeColor == ThemeAmber))
+                {
+                    e.TextColor = e.Item.ForeColor;
                 }
                 else
                 {
