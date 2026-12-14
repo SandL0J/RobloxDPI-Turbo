@@ -110,6 +110,23 @@ jobs:
           }
           New-Item -ItemType Directory -Path $stageDir -Force | Out-Null
 
+          # Download official signed open-source WinDivert 2.2.2 driver if not present in repo
+          if (-not (Test-Path -LiteralPath 'WinDivert.dll') -or -not (Test-Path -LiteralPath 'WinDivert64.sys')) {
+            $wdZip = Join-Path $distDir 'WinDivert-2.2.2-A.zip'
+            $wdExtract = Join-Path $distDir 'windivert_extract'
+            $wdUrl = 'https://github.com/basil00/WinDivert/releases/download/v2.2.2/WinDivert-2.2.2-A.zip'
+            Write-Host "Downloading official WinDivert 2.2.2 from $wdUrl ..."
+            Invoke-WebRequest -Uri $wdUrl -OutFile $wdZip -UseBasicParsing
+            Expand-Archive -Path $wdZip -DestinationPath $wdExtract -Force
+            $wdDll = Get-ChildItem -Path $wdExtract -Filter 'WinDivert.dll' -Recurse | Where-Object { $_.DirectoryName -match 'x64$' } | Select-Object -First 1
+            $wdSys = Get-ChildItem -Path $wdExtract -Filter 'WinDivert64.sys' -Recurse | Where-Object { $_.DirectoryName -match 'x64$' } | Select-Object -First 1
+            if ($null -eq $wdDll -or $null -eq $wdSys) {
+              throw 'Failed to locate x64 WinDivert.dll / WinDivert64.sys inside official archive.'
+            }
+            Copy-Item -LiteralPath $wdDll.FullName -Destination 'WinDivert.dll' -Force
+            Copy-Item -LiteralPath $wdSys.FullName -Destination 'WinDivert64.sys' -Force
+          }
+
           $requiredFiles = @(
             'RobloxDPITurbo.exe'
             'WinDivert.dll'

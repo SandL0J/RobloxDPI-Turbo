@@ -186,6 +186,8 @@ C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe ^
   src\Program.cs src\AppIcon.cs src\AutoUpdater.cs src\CountryPacks.cs src\IspPresets.cs src\Localization.cs src\RegionBlocker.cs src\NativeWinDivert.cs src\DpiEngine.cs src\NetworkTools.cs src\MainForm.cs
 ```
 
+> **Not:** Bu depo tamamen saf kaynak kod içerir (`.exe` / `.dll` / `.sys` barındırmaz). Kendi derlediğin `RobloxDPITurbo.exe`'yi çalıştırmak için resmi açık kaynak [WinDivert 2.2.2](https://github.com/basil00/WinDivert/releases/tag/v2.2.2) arşivinden `x64\WinDivert.dll` ve `x64\WinDivert64.sys` dosyalarını yanına koyman yeterlidir. Hazır çalıştırılabilir paket için **[Releases](https://github.com/SandL0J/RobloxDPI-Turbo/releases/latest)** sayfasını kullanabilirsin.
+
 <!-- RELEASE-SHA:START -->
 - **Sürüm:** `v1.5.6`
 - **Dosya:** `RobloxDPITurbo.exe` (`782.848` bayt)
