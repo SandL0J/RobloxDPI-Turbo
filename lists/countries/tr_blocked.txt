@@ -1,0 +1,405 @@
+# @id: tr_blocked
+# @code: TR
+# @name_tr: Türkiye — Engelli Siteler (Ana Liste)
+# @name_en: Turkey — Blocked Sites (Main List)
+
+# VeloDPI Turkiye Uretim Alan Adi Filtresi (Ana Liste — Aralik 2026)
+# Kapsam: 158 dogrulanmis mesru servis | 229 tekil alan adi (0 tekrar, 0 ortak genel CDN)
+# Kaynaklar: IFOD/EngelliWeb (2023-2026), BTK/SCH/RTUK/SPK/MPI/SGB kararlari, OONI TR
+# === OYUNLAR, OYUN PLATFORMLARI & OYUN ICI SES/TOPLULUK ===
+# Roblox (Adana 6. SCH 2024/5282 — Agustos 2024; Aralik 2026 itibariyla hala engelli)
+roblox.com
+rbxcdn.com
+rbxcdn.net
+robloxlabs.com
+rbx.com
+rblx.co
+rblx.com
+rbxtrk.com
+rbxinfra.net
+# Discord (Ankara 1. SCH 2024/12907 — Ekim 2024; Aralik 2026 itibariyla hala engelli)
+discord.com
+discordapp.com
+discordapp.net
+discord.gg
+discord.media
+discordcdn.com
+discordstatus.com
+dis.gd
+discord.gift
+discord.gifts
+discord.new
+discord.co
+discord.dev
+discord.app
+discord.design
+discord.store
+discordmerch.com
+discordquests.com
+discordsays.com
+discordsez.com
+discord-activities.com
+discordactivities.com
+daveprotocol.com
+# IMVU (Ankara 3. SCH 2024/14737 — Kasim 2024)
+imvu.com
+# === GORUNTULU / SESLI SOHBET, CANLI YAYIN & SOSYAL/TANISMA UYGULAMALARI ===
+# Azar & Hyperconnect WebRTC Omurgasi (Ankara 4. SCH 2025/8885 — Agustos 2025)
+azarlive.com
+hpcnt.com
+# Cheero — Hyperconnect (BTK / Ankara 10. SCH 2026/1873 — Subat 2026; WebRTC icin hpcnt.com yukarida)
+cheero.app
+# Tango (Ankara 1. SCH 2024/15041 — Aralik 2024 & Agustos 2025)
+tango.me
+# BIGO LIVE (Ankara 4. SCH 2024/13182 — Ekim 2024 & Ankara 10. SCH 2026/1873 — Subat 2026)
+bigo.tv
+bigolive.tv
+bigo.sg
+# MICO (BTK / Ankara 10. SCH 2026/1873 — Subat 2026)
+micous.com
+micoworld.com
+# SUGO (BTK / Ankara 10. SCH 2026/1873 — Subat 2026)
+sugo.com
+# Poppo Live (BTK / Ankara 10. SCH 2026/1873 — Subat 2026)
+poppolive.com
+vshowapi.com
+# MIGO Live (BTK / Ankara 10. SCH 2026/1873 — Subat 2026)
+migolive.com
+# SoulChill (BTK / Ankara 10. SCH 2026/1873 — Subat 2026)
+soulchill.live
+# LiveMe (BTK / Ankara 10. SCH 2026/1873 — Subat 2026)
+liveme.com
+# LivU (BTK / Ankara 3. & 4. SCH — Agustos 2025)
+livu.me
+# CamSurf (BTK / Ankara 3. & 4. SCH — Agustos 2025)
+camsurf.com
+# Chatroulette (BTK / Ankara 3. & 4. SCH — Agustos 2025)
+chatroulette.com
+# TinyChat (BTK / Ankara 3. & 4. SCH — Agustos 2025)
+tinychat.com
+# OkCupid (Istanbul 1. SCH 2026/10137 — Kasim 2026)
+okcupid.com
+# Feeld (Istanbul 1. SCH 2026/10137 — Kasim 2026)
+feeld.co
+# Grindr (Istanbul Anadolu 14. SCM 2013/406 — Agustos 2013)
+grindr.com
+# Hornet (Istanbul 3. SCH 2026/5236 & 5. SCH 2026/5293 — Haziran 2026)
+hornet.com
+ruhornetapp.com
+# Taimi (Istanbul 5. SCH 2026/5293 — Haziran 2026)
+taimi.com
+# SCRUFF (Istanbul 5. SCH 2026/5293 — Haziran 2026)
+scruff.com
+# ROMEO (Istanbul 5. SCH 2026/5293 — Haziran 2026)
+romeo.com
+# Jack'd (Istanbul 5. SCH 2026/5293 — Haziran 2026)
+jackd.com
+# HeeSay (Istanbul 5. SCH 2026/5293 — Haziran 2026)
+heesay.com
+# Gabile (Istanbul 5. SCH 2026/5293 — Haziran 2026)
+gabile.com
+# GROWLR (Istanbul 1. SCH 2026/10137 — Kasim 2026)
+growlrapp.com
+# Lex (Istanbul 1. SCH 2026/10137 — Kasim 2026)
+lex.lgbt
+# Zoe (Istanbul 1. SCH 2026/10137 — Kasim 2026)
+zoeapp.co
+# === OKUMA, HIKAYE, MANGA, WEBTOON, KITAP & FANFICTION ===
+# Wattpad (Ankara 10. SCH 2024/6507 — Temmuz 2024; Aralik 2026 itibariyla hala engelli)
+wattpad.com
+w.tt
+# === DOSYA, GORSEL, VIDEO KLIP, EKRAN GORUNTUSU & PASTE/KOD PAYLASIMI ===
+# Pastebin (TIB/BTK — uzun suredir kalici engel)
+pastebin.com
+# Gofile (Bartin SCH 2026/3448 — Eylul 2026)
+gofile.io
+# 4shared (TIB/BTK — uzun suredir kalici engel)
+4shared.com
+# === SEYAHAT & GLOBAL ESIM SAGLAYICILARI ===
+# Saily (BTK E-98966759-450.08-36681 — 10 Temmuz 2025)
+saily.com
+# Airalo (BTK E-98966759-450.08-36681 — 10 Temmuz 2025)
+airalo.com
+# Holafly (BTK E-98966759-450.08-36681 — 10 Temmuz 2025)
+holafly.com
+# Nomad eSIM (BTK E-98966759-450.08-36681 — 10 Temmuz 2025)
+getnomad.app
+nomadesim.com
+# Instabridge (BTK E-98966759-450.08-36681 — 10 Temmuz 2025)
+instabridge.com
+# MobiMatter (BTK E-98966759-450.08-36681 — 10 Temmuz 2025)
+mobimatter.com
+# AloSIM (BTK E-98966759-450.08-36681 — 10 Temmuz 2025)
+alosim.com
+# BNESIM (BTK E-98966759-450.08-36681 — 10 Temmuz 2025)
+bnesim.com
+# Holiday eSIM (BTK E-98966759-450.08-36681 — 10 Temmuz 2025)
+holidayesim.com
+# FlexiRoam (BTK E-98966759-450.08-36681 — 10 Temmuz 2025)
+flexiroam.com
+# Airhub (BTK E-98966759-450.08-36681 — 10 Temmuz 2025)
+airhubapp.com
+# GlobaleSIM (BTK E-98966759-450.08-36681 — 10 Temmuz 2025)
+globalesim.app
+# Roamless (BTK E-98966759-450.08-36681 — 10 Temmuz 2025)
+roamless.com
+# Maya Mobile (BTK E-98966759-450.08-37512 — 17 Temmuz 2025)
+maya.net
+# Yesim (BTK E-98966759-450.08-37512 — 17 Temmuz 2025)
+yesim.app
+# esim.io (BTK E-98966759-450.08-37512 — 17 Temmuz 2025)
+esim.io
+# CMLink — China Mobile (BTK E-98966759-450.08-37512 — 17 Temmuz 2025)
+cmlink.com
+# Ubigi — Transatel/NTT (BTK E-98966759-450.08-37512 — 17 Temmuz 2025)
+ubigi.com
+# Keepgo (BTK E-98966759-450.08-37512 — 17 Temmuz 2025)
+keepgo.com
+# BetterRoaming (BTK E-98966759-450.08-37512 — 17 Temmuz 2025)
+betterroaming.com
+# USIMS (BTK E-98966759-450.08-37512 — 17 Temmuz 2025)
+usims.com
+# Numero eSIM (BTK E-98966759-450.08-37512 — 17 Temmuz 2025)
+numeroesim.com
+# GoMoWorld (BTK E-98966759-450.08-37512 — 17 Temmuz 2025)
+gomoworld.com
+# eTravelSIM (BTK E-98966759-450.08-37512 — 17 Temmuz 2025)
+etravelsim.com
+# Eskimo Travel (BTK E-98966759-450.08-37512 — 17 Temmuz 2025)
+eskimo.travel
+# RedteaGO (BTK E-98966759-450.08-37512 — 17 Temmuz 2025)
+redteago.com
+# SimOptions (BTK E-98966759-450.08-37512 — 17 Temmuz 2025)
+simoptions.com
+# Sim Local (BTK E-98966759-450.08-37512 — 17 Temmuz 2025)
+simlocal.com
+# GigSky (BTK E-98966759-450.08-37512 — 17 Temmuz 2025)
+gigsky.com
+# OneSimCard (BTK E-98966759-450.08-37512 — 17 Temmuz 2025)
+onesimcard.com
+# Voye Global (BTK E-98966759-450.08-37512 — 17 Temmuz 2025)
+voyeglobal.com
+# DENT Wireless (BTK E-98966759-450.08-37512 — 17 Temmuz 2025)
+dentwireless.com
+# Soracom Mobile (BTK E-98966759-450.08-37512 — 17 Temmuz 2025)
+soracommobile.com
+# eSIM Go (BTK E-98966759-450.08-37512 — 17 Temmuz 2025)
+esimgo.com
+esim-go.com
+# UPeSIM (BTK E-98966759-450.08-37512 — 17 Temmuz 2025)
+upesim.com
+# Vodafone Travel eSIM — Alt Domain Istisnasi (BTK E-98966759-450.08-37512 — 17 Temmuz 2025)
+travel.vodafone.com
+# esims.io (BTK E-98966759-450.08-48093 — 15 Eylul 2025)
+esims.io
+# Global YO (BTK E-98966759-450.08-48093 — 15 Eylul 2025)
+globalyo.com
+# Gorilla eSIM (BTK E-98966759-450.08-48093 — 15 Eylul 2025)
+gorillaesim.com
+# Jetpac (BTK E-98966759-450.08-48093 — 15 Eylul 2025)
+jetpacglobal.com
+# KnowRoaming (BTK E-98966759-450.08-48093 — 15 Eylul 2025)
+knowroaming.com
+# Orbit Mobile (BTK E-98966759-450.08-48093 — 15 Eylul 2025)
+orbitmobile.com
+# Pocket eSIM (BTK E-98966759-450.08-48093 — 15 Eylul 2025)
+pocketesim.com
+pocketesim.app
+pocketesim.net
+# Roafly (BTK E-98966759-450.08-48093 — 15 Eylul 2025)
+roafly.com
+# Romio Mobile (BTK E-98966759-450.08-48093 — 15 Eylul 2025)
+romiomobile.com
+# Simfly (BTK E-98966759-450.08-48093 — 15 Eylul 2025)
+simfly.cc
+# Surfroam (BTK E-98966759-450.08-48093 — 15 Eylul 2025)
+surfroam.com
+# VIA eSIM (BTK E-98966759-450.08-48093 — 15 Eylul 2025)
+viaesim.com
+# WorldSIM (BTK E-98966759-450.08-48093 — 15 Eylul 2025)
+worldsim.com
+# === HABER, BAGIMSIZ MEDYA, ULUSLARARASI YAYINCILAR & DIJITAL HAKLAR ===
+# T24 (Istanbul 1. SCH 2026/8894 — 29 Eylul 2026; Aralik 2026 itibariyla hala engelli)
+t24.com.tr
+# VOA Turkce & VOA Kurtce (RTUK / Ankara 9. SCH — Agustos 2023 & Adiyaman 1. SCH 2025/985 — Mart 2025)
+voaturkce.com
+voanews.com
+dengeamerika.com
+# Kaos GL (Istanbul 12. SCH 2025/3910 — Haziran 2025)
+kaosgl.org
+# LeMan Dergisi (Istanbul 5. SCH / BTK — Temmuz 2025)
+leman.com.tr
+# MedyaRadar (Istanbul 3. SCH 2024/6987 & Istanbul 2. SCH 2025/8825 — 2024-2025)
+medyaradar.com
+medyaradar.net
+# Numedya24 (BTK 490.05.01.2026.-748333 — Temmuz 2026)
+numedya24.com
+# ANF / Firat Haber Ajansi (Ankara 5. SCH 2025/10014 — Eylul 2025)
+anf-news.com
+# JinNews (BTK / SCH ardisik kararlar — 2015-2026)
+jinnews.net
+# Mezopotamya Ajansi (Ankara 1. SCH 2026/13886 — Ekim 2026)
+mezopotamyaajansi44.com
+# ETHA (Bursa 2. SCH 2024/7206 & Ankara 10. SCH 2025/558)
+etha53.com
+# Ahval (BTK / SCH — 2018 & 2021/1221)
+ahvalnews.com
+ahval.me
+# TR724 (BTK / SCH — uzun suredir kalici engel)
+tr724.com
+# Bold Medya (BTK / SCH — uzun suredir kalici engel)
+boldmedya.com
+# Nordic Monitor (BTK / SCH — uzun suredir kalici engel)
+nordicmonitor.com
+# WikiLeaks (TIB/BTK — uzun suredir kalici engel)
+wikileaks.org
+# XCancel — Nitter Tabanli X Arayuzu (BTK 490.05.01.2026.-10434 — Ocak 2026)
+xcancel.com
+# === WEB ARSIVLEME, AKADEMIK MAKALE & ACIK BILGI KUTUPHANELERI ===
+# Archive.today ve Resmi Aynalari (BTK 490.05.01.2025.-377819 — Temmuz 2025)
+archive.ph
+archive.today
+archive.is
+archive.md
+archive.li
+archive.vn
+archive.fo
+# Anna's Archive (Giresun SCH 2026/6081 — Kasim 2026)
+annas-archive.gl
+annas-archive.pk
+annas-archive.gd
+# Library Genesis / LibGen (Giresun SCH 2026/6081 — Kasim 2026)
+libgen.la
+libgen.gl
+libgen.bz
+libgen.vg
+libgen.li
+# RandomBook ve LibGen Ek Aynalari (Giresun SCH 2026/6081 — Kasim 2026)
+randombook.org
+libgen.pw
+libgen.me
+libgen.xyz
+# === VPN, PROXY, SIFRELI E-POSTA, DNS & GIZLILIK SERVISLERI ===
+# Proton VPN / Proton Ekosistemi (BTK E-34817124-421.99-72342 — Kasim 2023)
+protonvpn.com
+proton.me
+protonmail.com
+protonapps.com
+# NordVPN (BTK E-34817124-421.99-72342 — Kasim 2023)
+nordvpn.com
+nordaccount.com
+nordcdn.com
+nordsec.com
+# Surfshark (BTK E-34817124-421.99-72342 — Kasim 2023)
+surfshark.com
+surfshark.net
+# ExpressVPN (BTK E-34817124-421.99-72342 — Kasim 2023)
+expressvpn.com
+# CyberGhost VPN (BTK E-34817124-421.99-72342 — Kasim 2023)
+cyberghostvpn.com
+# Private Internet Access / PIA (BTK E-34817124-421.99-72342 — Kasim 2023)
+privateinternetaccess.com
+# IPVanish (BTK E-34817124-421.99-72342 — Kasim 2023)
+ipvanish.com
+# PureVPN (BTK E-34817124-421.99-72342 — Kasim 2023)
+purevpn.com
+# TunnelBear (BTK E-34817124-421.99-72342 — Kasim 2023)
+tunnelbear.com
+# Hotspot Shield (BTK E-34817124-421.99-72342 — Kasim 2023)
+hotspotshield.com
+# Psiphon (BTK E-34817124-421.99-72342 — Kasim 2023)
+psiphon.ca
+psiphon3.com
+# Hola VPN (BTK E-34817124-421.99-72342 — Kasim 2023)
+hola.org
+# HideMyAss / HMA (BTK E-34817124-421.99-72342 — Kasim 2023)
+hidemyass.com
+hmavpn.com
+# Turbo VPN (BTK E-34817124-421.99-72342 — Kasim 2023)
+turbovpn.com
+# Touch VPN (BTK E-34817124-421.99-72342 — Kasim 2023)
+touchvpn.net
+# VPN Unlimited / KeepSolid (EngelliWeb 2025 Bolum 11)
+vpnunlimited.com
+keepsolid.com
+# Mullvad VPN (EngelliWeb 2025 Bolum 11)
+mullvad.net
+# VyprVPN (BTK 5651 m.6(1)(c) & EngelliWeb 2025)
+vyprvpn.com
+# hide.me (EngelliWeb 2025 Bolum 11)
+hide.me
+# Private Tunnel (EngelliWeb 2025 Bolum 11)
+privatetunnel.com
+# ZenVPN (EngelliWeb 2025 Bolum 11)
+zenvpn.net
+# SurfEasy (EngelliWeb 2025 Bolum 11)
+surfeasy.com
+# ZenMate (BTK 5651 m.6(1)(c))
+zenmate.com
+# Betternet (OONI TR Mart & Eylul 2025 anomali gozlemleri; Point Wild / Hotspot Shield altyapisi)
+betternet.co
+# UltraVPN (OONI TR Eylul 2025 anomali gozlemleri; Point Wild / Hotspot Shield altyapisi)
+ultravpn.com
+# === KRIPTO, WEB3, DEFI & KURESEL FINANS PLATFORMLARI ===
+# PancakeSwap — DeFi DEX (SPK Bulteni — Temmuz 2025)
+pancakeswap.finance
+# Polymarket — Web3 Tahmin Piyasasi (MPI 2026/10 — Temmuz 2026)
+polymarket.com
+# BitcoinTalk — Kripto Topluluk Forumu (BTK — Haziran 2026)
+bitcointalk.org
+# MEXC Global (SPK Bulteni 2024/56 & 2025/33 — Aralik 2024 / Haziran 2025)
+mexc.com
+mexc.co
+# HTX (SPK — 2025-2026)
+htx.com
+# Poloniex (SPK — Aralik 2024)
+poloniex.com
+# BitMart (SPK — Aralik 2024)
+bitmart.com
+# BitMEX (SPK — Aralik 2024)
+bitmex.com
+# CoinEx (SPK — Aralik 2024)
+coinex.com
+# CoinW (SPK — Aralik 2024 & 2026)
+coinw.com
+# Deribit (SPK — Aralik 2024)
+deribit.com
+# Phemex (SPK — Aralik 2024 & 2026)
+phemex.com
+# Bitrue (SPK — Aralik 2024)
+bitrue.com
+# Bitunix (SPK — Aralik 2024)
+bitunix.com
+# Biconomy (SPK — Aralik 2024)
+biconomy.com
+# LBank (SPK — 2025-2026)
+lbank.com
+# XT.com (SPK — 2025-2026)
+xt.com
+# Toobit (SPK — 2025-2026)
+toobit.com
+# WEEX (SPK — 2025-2026)
+weex.com
+# Tapbit (SPK — 2025-2026)
+tapbit.com
+# LATOKEN (SPK — 2025-2026)
+latoken.com
+# KCEX (SPK — 2025-2026)
+kcex.com
+# BTCC (SPK — 2025-2026)
+btcc.com
+# === GELISTIRICI, BULUT & TEKNIK ALTYAPI ARACLARI ===
+# DuckDNS (BTK 490.05.01.2025.-565284 — Eylul 2025)
+duckdns.org
+# Cloudflare Pages — Yalnizca Kullanici Barindirma Koku (TFF 067-01 — Kasim 2025 & Agustos 2026)
+pages.dev
+# Netlify — Yalnizca Kullanici Barindirma Koku (BTK 490.05.01.2025.-118058 — Subat 2025)
+netlify.app
+# Hostinger Gecici Barindirma (BTK 490.05.01.2026.-593103 — Haziran 2026)
+hostingersite.com
+# Atom.com — Alan Adi Pazaryeri (Istanbul 5. SCH 2026/5084 — Haziran 2026)
+atom.com
+# NameSilo — Alt Domain Istisnasi (Istanbul Anadolu 1. FSHHM 2026/154 — Ekim 2026)
+www.namesilo.com
+# WordPress / Jetpack Gorsel CDN — Alt Domain Istisnasi (SGB 490.05.01.2026.-1186645 — Ekim 2026)
+i0.wp.com

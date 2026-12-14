@@ -127,6 +127,8 @@ namespace RobloxDPITurbo
                     return T("profile.filtered.short");
                 case DpiMode.SuperonlineBadSeq:
                     return T("profile.badseq.short");
+                case DpiMode.Custom:
+                    return T("profile.custom.short");
                 default:
                     return T("profile.autottl.short");
             }
@@ -146,6 +148,8 @@ namespace RobloxDPITurbo
                     return T("profile.filtered.display");
                 case DpiMode.SuperonlineBadSeq:
                     return T("profile.badseq.display");
+                case DpiMode.Custom:
+                    return T("profile.custom.display");
                 default:
                     return T("profile.autottl.display");
             }
@@ -165,6 +169,8 @@ namespace RobloxDPITurbo
                     return T("profile.filtered.tip");
                 case DpiMode.SuperonlineBadSeq:
                     return T("profile.badseq.tip");
+                case DpiMode.Custom:
+                    return T("profile.custom.tip");
                 default:
                     return T("profile.autottl.tip");
             }
@@ -192,8 +198,56 @@ namespace RobloxDPITurbo
             d["header.subtitle"] = "Akıllı İnternet Hızlandırıcı • Ctrl+Shift+D";
             d["header.profile"] = "Çalışma Profili:";
             d["header.profile_short"] = "Profil";
+            d["header.scope_short"] = "Kapsam / Liste";
             d["header.dns"] = "DNS:";
             d["header.dns_short"] = "DNS";
+
+            // Custom Profile & Target Scope
+            d["profile.custom.short"] = "Özel Ayar (Gelişmiş)";
+            d["profile.custom.display"] = "Özel Ayar — Ayarlar > Özel Profil tekniklerini kullanır";
+            d["profile.custom.tip"] = "Ayarlar > Özel Profil sekmesinde tek tek işaretlediğiniz bypass tekniklerini uygular.";
+            d["scope.all_traffic"] = "Tüm Trafik (Her Bağlantı)";
+            d["scope.roblox_only"] = "Sadece Roblox";
+            d["scope.discord_only"] = "Sadece Discord";
+            d["scope.roblox_discord"] = "Roblox + Discord";
+            d["scope.custom_list"] = "Özel Liste (Ayarlar)";
+            d["tip.cbo_scope"] = "Seçili profilin hangi sitelere uygulanacağını belirler. 'Tüm Trafik' listede olsun olmasın her bağlantıyı maskeler.";
+
+            // Settings Sub-Tabs & Custom Bypass Profile Builder
+            d["settings.subtab.general"] = "⚙ Genel Ayarlar & Site Listeleri";
+            d["settings.subtab.custom"] = "🎛️ Özel Profil (Bypass Teknikleri)";
+            d["custom.header"] = "Özel Profil — Bypass & Maskeleme Teknikleri";
+            d["custom.sub"] = "Ana ekranda Profil olarak 'Özel Ayar' seçildiğinde aşağıdaki işaretli teknikler birlikte çalışır.";
+            d["custom.copy_label"] = "Şablon Kopyala:";
+            d["custom.copy.pure"] = "Hafif & Hızlı";
+            d["custom.copy.balanced"] = "Akıllı Dengeli";
+            d["custom.copy.classic"] = "Klasik";
+            d["custom.copy.badseq"] = "Tam Güç";
+            d["custom.activate_btn"] = "✓ Özel Profili Seç";
+            d["custom.activated_log"] = "[ÖZEL PROFİL] Ana profil 'Özel Ayar (Gelişmiş)' olarak seçildi.";
+            d["custom.copied_log_fmt"] = "[ÖZEL PROFİL] '{0}' şablonundaki teknikler kopyalandı.";
+            d["custom.grp.tls"] = "TLS / SNI Parçalama";
+            d["custom.grp.fake"] = "Sahte Paket (Fake / Desync)";
+            d["custom.grp.http"] = "HTTP & Pasif DPI Koruması";
+            d["custom.grp.proto"] = "UDP & Protokol Katmanı";
+            d["custom.chk.tls_frag"] = "TLS ClientHello Parçalama (2'li Bölme)";
+            d["custom.chk.tls_3way"] = "3'lü Agresif TLS Parçalama";
+            d["custom.chk.reverse"] = "Ters Sıralı Gönderim (Out-of-Order)";
+            d["custom.chk.mid_sni"] = "Mid-SNI Ortadan Bölme";
+            d["custom.chk.rand_sni"] = "Rastgele SNI Kaydırma (±2 Bayt)";
+            d["custom.chk.fake_autottl"] = "Auto-TTL Sahte Paket (Akıllı Mesafe)";
+            d["custom.chk.fake_ttl5"] = "Sabit TTL=5 Sahte Paket";
+            d["custom.chk.fake_badseq"] = "BadSeq Sahte Paket (Seq - 10000)";
+            d["custom.chk.fake_chksum"] = "Bozuk Checksum (Wrong Chksum)";
+            d["custom.chk.fake_dynamic"] = "Dinamik Gerçekçi Sahte TLS Havuzu";
+            d["custom.chk.fake_burst2x"] = "2x Çift Sahte Paket Gönderimi (Burst)";
+            d["custom.chk.http_host"] = "HTTP Host Başlığı Dönüşümü (hOsT:)";
+            d["custom.chk.http_frag"] = "HTTP (Port 80) İstek Parçalama";
+            d["custom.chk.passive_dpi"] = "Pasif DPI Engelleme (Sahte 302 Düşür)";
+            d["custom.chk.quic"] = "QUIC (UDP 443) Engelleme → TCP";
+            d["custom.chk.discord_rtc"] = "Discord Ses (RTC) UDP Desync";
+            d["custom.chk.discord_multi"] = "Discord 2x Kısa-TTL Çoklu Desync";
+            d["custom.chk.ipv6_dns"] = "IPv6 DNS Sızıntı Koruması";
             d["header.custom_dns"] = "Özel";
             d["header.custom_dns_btn"] = "Özel...";
             d["header.lang_toggle"] = "TR | EN";
@@ -297,9 +351,16 @@ namespace RobloxDPITurbo
             d["isp.apply"] = "Uygula";
             d["isp.applied"] = "ISS profili uygulandı";
 
-            // Region Lock
+            // Region Lock & Country Packs
             d["region.lock_checkbox"] = "Uzak Roblox Sunucularını Engelle (Sadece Avrupa)";
             d["region.lock_tooltip"] = "Asya, Amerika ve Avustralya Roblox oyun sunucularını engelleyerek yalnızca Avrupa sunucularına bağlanmayı zorlar.";
+            d["settings.chk.only_listed"] = "Sadece listedeki sitelerde uygula";
+            d["tip.only_listed"] = "Açıkken seçili profil (Tam Güç dahil) yalnızca listedeki engelli sitelerde çalışır; diğer tüm siteler ham hızda kalır.";
+            d["country.label"] = "Ülke Paketi:";
+            d["country.load_btn"] = "Paketi Yükle";
+            d["country.folder_btn"] = "Klasörü Aç";
+            d["country.loaded_log_fmt"] = "[ÜLKE PAKETİ] '{0}' yüklendi ({1} alan adı). Uygulamak için 'Listeyi Kaydet'e basın.";
+            d["country.empty"] = "(lists\\countries\\*.txt bulunamadı)";
 
             // Page 1: Speed Test (DNS Benchmark & Auto-Tune)
             d["bench.start_btn"] = "Hız Testini Başlat";
@@ -713,8 +774,56 @@ namespace RobloxDPITurbo
             d["header.subtitle"] = "Smart DPI Accelerator • Ctrl+Shift+D";
             d["header.profile"] = "Engine Profile:";
             d["header.profile_short"] = "Profile";
+            d["header.scope_short"] = "Scope / List";
             d["header.dns"] = "DNS:";
             d["header.dns_short"] = "DNS";
+
+            // Custom Profile & Target Scope
+            d["profile.custom.short"] = "Custom (Advanced)";
+            d["profile.custom.display"] = "Custom — Uses techniques from Settings > Custom Profile";
+            d["profile.custom.tip"] = "Applies the individual bypass techniques you checked under Settings > Custom Profile.";
+            d["scope.all_traffic"] = "All Traffic (Every Connection)";
+            d["scope.roblox_only"] = "Roblox Only";
+            d["scope.discord_only"] = "Discord Only";
+            d["scope.roblox_discord"] = "Roblox + Discord";
+            d["scope.custom_list"] = "Custom List (Settings)";
+            d["tip.cbo_scope"] = "Controls which sites the selected profile applies to. 'All Traffic' masks every connection regardless of list.";
+
+            // Settings Sub-Tabs & Custom Bypass Profile Builder
+            d["settings.subtab.general"] = "⚙ General Settings & Site Lists";
+            d["settings.subtab.custom"] = "🎛️ Custom Profile (Bypass Techniques)";
+            d["custom.header"] = "Custom Profile — Bypass & Masking Techniques";
+            d["custom.sub"] = "When Profile is set to 'Custom' on Overview, all checked techniques below run together.";
+            d["custom.copy_label"] = "Copy Preset:";
+            d["custom.copy.pure"] = "Light & Fast";
+            d["custom.copy.balanced"] = "Balanced";
+            d["custom.copy.classic"] = "Classic";
+            d["custom.copy.badseq"] = "Full Power";
+            d["custom.activate_btn"] = "✓ Use Custom Profile";
+            d["custom.activated_log"] = "[CUSTOM PROFILE] Active profile switched to 'Custom (Advanced)'.";
+            d["custom.copied_log_fmt"] = "[CUSTOM PROFILE] Copied techniques from '{0}' preset.";
+            d["custom.grp.tls"] = "TLS / SNI Fragmentation";
+            d["custom.grp.fake"] = "Fake Packet (Desync)";
+            d["custom.grp.http"] = "HTTP & Passive DPI Protection";
+            d["custom.grp.proto"] = "UDP & Protocol Layer";
+            d["custom.chk.tls_frag"] = "TLS ClientHello Split (2-Way)";
+            d["custom.chk.tls_3way"] = "3-Way Aggressive TLS Split";
+            d["custom.chk.reverse"] = "Reverse Order Send (Out-of-Order)";
+            d["custom.chk.mid_sni"] = "Mid-SNI Split (Cut Inside Hostname)";
+            d["custom.chk.rand_sni"] = "Random SNI Jitter (±2 Bytes)";
+            d["custom.chk.fake_autottl"] = "Auto-TTL Fake Packet (Smart Hops)";
+            d["custom.chk.fake_ttl5"] = "Fixed TTL=5 Fake Packet";
+            d["custom.chk.fake_badseq"] = "BadSeq Fake Packet (Seq - 10000)";
+            d["custom.chk.fake_chksum"] = "Wrong TCP Checksum Fake";
+            d["custom.chk.fake_dynamic"] = "Dynamic Realistic Fake TLS Pool";
+            d["custom.chk.fake_burst2x"] = "2x Double Fake Burst";
+            d["custom.chk.http_host"] = "HTTP Host Header Tamper (hOsT:)";
+            d["custom.chk.http_frag"] = "HTTP (Port 80) Request Split";
+            d["custom.chk.passive_dpi"] = "Passive DPI Drop (Fake 302 Redirects)";
+            d["custom.chk.quic"] = "Block QUIC (UDP 443) → TCP";
+            d["custom.chk.discord_rtc"] = "Discord Voice (RTC) UDP Desync";
+            d["custom.chk.discord_multi"] = "Discord 2x Short-TTL Multi-Desync";
+            d["custom.chk.ipv6_dns"] = "IPv6 DNS Leak Protection";
             d["header.custom_dns"] = "Custom";
             d["header.custom_dns_btn"] = "Custom";
             d["header.lang_toggle"] = "EN | TR";
@@ -818,9 +927,16 @@ namespace RobloxDPITurbo
             d["isp.apply"] = "Apply";
             d["isp.applied"] = "ISP preset applied";
 
-            // Region Lock
+            // Region Lock & Country Packs
             d["region.lock_checkbox"] = "Block Distant Roblox Servers (Europe Only)";
             d["region.lock_tooltip"] = "Blocks Asia, Americas, and Oceania Roblox game servers to force European servers only.";
+            d["settings.chk.only_listed"] = "Apply DPI only to listed sites";
+            d["tip.only_listed"] = "When enabled, your active profile (including Full Power) applies only to listed domains; all other sites stay untouched.";
+            d["country.label"] = "Country Pack:";
+            d["country.load_btn"] = "Load Pack";
+            d["country.folder_btn"] = "Open Folder";
+            d["country.loaded_log_fmt"] = "[COUNTRY PACK] Loaded '{0}' ({1} domains). Click 'Save List' to apply.";
+            d["country.empty"] = "(no lists\\countries\\*.txt found)";
 
             // Page 1: Speed Test (DNS Benchmark & Auto-Tune)
             d["bench.start_btn"] = "Start Speed Test";

@@ -31,7 +31,7 @@
   &nbsp;·&nbsp;
   <a href="#neler-yapar">Neler Yapar?</a>
   &nbsp;·&nbsp;
-  <a href="#son-surum">Son Sürüm (v1.5.5)</a>
+  <a href="#son-surum">Son Sürüm (v1.5.6)</a>
   &nbsp;·&nbsp;
   <a href="#kurulum">Nasıl Kullanılır?</a>
   &nbsp;·&nbsp;
@@ -60,11 +60,11 @@
 ---
 
 <a id="arayuz"></a>
-## 🖥️ Uygulamadan Görüntüler (`v1.5.5`)
+## 🖥️ Uygulamadan Görüntüler (`v1.5.6`)
 
 <div align="center">
 
-<img src="docs/assets/hero.png" alt="VeloDPI v1.5.5 Genel Bakış" width="100%">
+<img src="docs/assets/hero.png" alt="VeloDPI v1.5.6 Genel Bakış" width="100%">
 
 <br><br>
 
@@ -138,16 +138,16 @@
 ---
 
 <a id="son-surum"></a>
-## 🆕 Son Sürümde Neler Eklendi? (`v1.5.5`)
+## 🆕 Son Sürümde Neler Eklendi? (`v1.5.6`)
 
 <!-- RELEASE-HIGHLIGHTS:START -->
 > [!TIP]
 > Tüm eski ve yeni değişiklikler için [CHANGELOG.md](CHANGELOG.md) sayfasına bakabilirsin.
 
-- 🔄 **Tek Tıkla Güncelleme:** Yeni sürüm çıktığında uygulamayı yeniden indirip kurmakla uğraşmadan içeriden güncelleyebilirsin.
-- 🌐 **Hazır ISS Ayarları:** Superonline, Türk Telekom, TurkNet ve Kablonet için tek tıkla seçilebilen hazır profiller eklendi.
-- 🇪🇺 **Avrupa Bölge Filtresi:** İsteyenler Avrupa dışındaki yüksek pingli oyun sunucularını engelleyip sadece Frankfurt, Amsterdam, Londra, Varşova ve Paris sunucularına bağlanabilir.
-- 🌍 **Türkçe / İngilizce Desteği:** Arayüz tek tıkla İngilizceye veya Türkçeye çevrilebilir.
+- 🎯 **3'lü Bağımsız Kontrol Çubuğu (`Profil` + `Kapsam / Liste` + `DNS`):** Ana ekrandan bypass gücünü, hangi sitelere uygulanacağını (`Tüm Trafik`, `Sadece Roblox`, `Sadece Discord`, `Roblox + Discord`, Ülke Paketleri, `Özel Liste`) ve DNS/DoH sunucusunu birbirinden bağımsız seçebilirsin.
+- 🎛️ **Özel Profil (18 Ayrı Bypass Tekniği):** `Ayarlar & Siteler` altındaki **Özel Profil (Bypass Teknikleri)** sekmesinden TLS 2'li/3'lü parçalama, Ters Sıralı Gönderim, Mid-SNI, Rastgele SNI, Auto-TTL, Sabit TTL=5, BadSeq, Bozuk Checksum, Dinamik Sahte TLS, 2x Fake Burst, HTTP Host Tamper, Pasif DPI Engelleme, QUIC, Discord 2x UDP Desync ve IPv6 DNS korumasını tek tek işaretleyip kendi profilini oluşturabilirsin.
+- 🌍 **Dinamik Ülke Paketleri (`lists/countries/*.txt`):** Türkiye'deki 158 servis / 229 benzersiz engelli alan adını içeren `tr_blocked.txt` ve 28 İSS-opsiyonel alan adlık `tr_isp_optional.txt` paketi eklendi. İleride eklenecek yeni ülke `.txt` dosyaları kod değiştirmeden otomatik tanınır.
+- 🔄 **Önceki v1.5.5 Yenilikleri:** Tek tıkla uygulama içi güncelleme, hazır ISS ayarları, Avrupa bölge kilidi ve tam TR/EN dil desteği.
 <!-- RELEASE-HIGHLIGHTS:END -->
 
 ---
@@ -155,7 +155,7 @@
 <a id="kurulum"></a>
 ## 🚀 Nasıl Kullanılır? (3 Basit Adım)
 
-1. Sağdaki **[Releases](https://github.com/SandL0J/RobloxDPI-Turbo/releases/latest)** bölümünden `RobloxDPI-Turbo-v1.5.5-win64.zip` arşivini indirip boş bir klasöre çıkar.
+1. Sağdaki **[Releases](https://github.com/SandL0J/RobloxDPI-Turbo/releases/latest)** bölümünden `RobloxDPI-Turbo-v1.5.6-win64.zip` arşivini indirip boş bir klasöre çıkar.
 2. **`RobloxDPITurbo.exe`** dosyasına çift tıkla ve yönetici iznini onayla.
 3. Üstteki **`En Hafif Ayar`** tuşuna bas — uygulama kendi kendine hattında çalışan en hafif ayarı bulur, kaydeder ve başlatır.
 
@@ -178,18 +178,18 @@
 Ekstra program kurmadan Windows'un kendi `.NET Framework 4.x x64` derleyicisi (`csc.exe`) ile derleyebilirsin:
 
 ```cmd
-C:\Windows\Microsoft.NET\Framework64\v1.5.5\csc.exe ^
+C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe ^
   /target:winexe /platform:x64 /optimize+ /unsafe /utf8output ^
   /win32manifest:src\app.manifest /win32icon:src\app.ico ^
   /r:System.dll /r:System.Core.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll /r:System.ServiceProcess.dll /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll ^
   /out:RobloxDPITurbo.exe ^
-  src\Program.cs src\AppIcon.cs src\AutoUpdater.cs src\IspPresets.cs src\Localization.cs src\RegionBlocker.cs src\NativeWinDivert.cs src\DpiEngine.cs src\NetworkTools.cs src\MainForm.cs
+  src\Program.cs src\AppIcon.cs src\AutoUpdater.cs src\CountryPacks.cs src\IspPresets.cs src\Localization.cs src\RegionBlocker.cs src\NativeWinDivert.cs src\DpiEngine.cs src\NetworkTools.cs src\MainForm.cs
 ```
 
 <!-- RELEASE-SHA:START -->
-- **Sürüm:** `v1.5.5`
-- **Dosya:** `RobloxDPITurbo.exe` (`748.032` bayt)
-- **SHA-256:** `43DE9A578CE7558CEB95ACA7546EA0843BB87B7075387A0AAB183F5E31440A30`
+- **Sürüm:** `v1.5.6`
+- **Dosya:** `RobloxDPITurbo.exe` (`782.848` bayt)
+- **SHA-256:** `909628F8FDD4A4E44D6F233BEF59D1B52F52FA0243DCEB31EE6D96D173A57270`
 <!-- RELEASE-SHA:END -->
 
 </details>

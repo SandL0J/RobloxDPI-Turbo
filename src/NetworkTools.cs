@@ -140,7 +140,7 @@ namespace RobloxDPITurbo
 
     public static class NetworkTools
     {
-        public const string CurrentVersion = "1.5.5";
+        public const string CurrentVersion = "1.5.6";
         public const string BrandName = "VeloDPI";
 
         [System.Runtime.InteropServices.DllImport("dnsapi.dll", EntryPoint = "DnsFlushResolverCache")]

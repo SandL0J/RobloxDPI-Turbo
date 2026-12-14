@@ -291,6 +291,7 @@ namespace RobloxDPITurbo
         // Header Controls
         private Label _lblHeaderTitle;
         private Label _lblHeaderProfile;
+        private Label _lblHeaderScope;
         private Label _lblHeaderDns;
         private Label _lblStatusBadge;
         private Panel _statusBadgePanel;
@@ -300,6 +301,7 @@ namespace RobloxDPITurbo
         private Button _btnStartStop;
         private Button _btnExitApp;
         private ComboBox _cboProfile;
+        private ComboBox _cboScope;
         private ComboBox _cboDns;
         private Button _btnCustomDns;
         private Label _lblUptime;
@@ -355,6 +357,51 @@ namespace RobloxDPITurbo
         private CheckBox _chkMiniOverlay;
         private CheckBox _chkSoundFeedback;
         private CheckBox _chkBlockNonEuRoblox;
+        private Panel _panelSettingsSubTabs;
+        private Button _btnSubTabGeneral;
+        private Button _btnSubTabCustom;
+        private Panel _panelSettingsGeneralHost;
+        private Panel _panelSettingsCustomHost;
+        private int _settingsSubTabIndex = 0;
+
+        // Custom Bypass Profile Builder Controls
+        private CustomBypassOptions _customBypassOptions = new CustomBypassOptions();
+        private Label _lblCustomHeader;
+        private Label _lblCustomSub;
+        private Label _lblCustomCopy;
+        private Button _btnCopyPure;
+        private Button _btnCopyBalanced;
+        private Button _btnCopyClassic;
+        private Button _btnCopyBadSeq;
+        private Button _btnActivateCustom;
+        private Label _lblCustGrpTls;
+        private Label _lblCustGrpFake;
+        private Label _lblCustGrpHttp;
+        private Label _lblCustGrpProto;
+        private CheckBox _chkCustTlsFrag;
+        private CheckBox _chkCustTls3Way;
+        private CheckBox _chkCustReverseOrder;
+        private CheckBox _chkCustMidSni;
+        private CheckBox _chkCustRandomSni;
+        private CheckBox _chkCustFakeAutoTtl;
+        private CheckBox _chkCustFakeFixedTtl5;
+        private CheckBox _chkCustFakeBadSeq;
+        private CheckBox _chkCustFakeWrongChksum;
+        private CheckBox _chkCustFakeDynamicTls;
+        private CheckBox _chkCustFakeBurst2x;
+        private CheckBox _chkCustHttpHostTamper;
+        private CheckBox _chkCustHttpFrag;
+        private CheckBox _chkCustBlockPassiveDpi;
+        private CheckBox _chkCustBlockQuic;
+        private CheckBox _chkCustDiscordRtc;
+        private CheckBox _chkCustDiscordMulti;
+        private CheckBox _chkCustBlockIpv6;
+
+        private Panel _panelCountryPackBar;
+        private Label _lblCountryPack;
+        private ComboBox _cboCountryPack;
+        private Button _btnLoadCountryPack;
+        private Button _btnOpenCountriesFolder;
         private Label _lblIspPreset;
         private ComboBox _cboIspPreset;
         private Button _btnApplyIspPreset;
@@ -420,6 +467,7 @@ namespace RobloxDPITurbo
             {
                 _engine.BlockNonEuRobloxServers = _chkBlockNonEuRoblox.Checked;
             }
+            SyncCustomCheckboxesFromOptions();
             ApplyLocalization();
             RebuildTrayDnsSubmenu();
             SyncTraySelectionMenus();
@@ -1363,9 +1411,9 @@ namespace RobloxDPITurbo
             _lblUptime.Location = new Point(heroCard.Width - uptimeW - Dpi(16), Dpi(10));
             _lblUptime.BackColor = ThemeSurface;
 
-            // Centered inner host for ring, badge, CTAs, and inline selectors
+            // Centered inner host for ring, badge, CTAs, and inline 3-column selectors
             Panel heroCenter = new Panel();
-            heroCenter.Size = new Size(Dpi(540), Dpi(240));
+            heroCenter.Size = new Size(Dpi(664), Dpi(240));
             heroCenter.BackColor = Color.Transparent;
 
             _statusRing = new StatusRingControl();
@@ -1424,14 +1472,15 @@ namespace RobloxDPITurbo
             wizBtn.Cursor = Cursors.Hand;
             _btnQuickWizard = wizBtn;
 
-            // Inline Profil + DNS + Özel selectors
+            // Inline 3-column selectors: Profil + Kapsam/Liste + DNS + Özel...
             int selYLabel = Dpi(176);
             int selYCombo = Dpi(196);
-            int profW = Dpi(210);
-            int dnsW = Dpi(216);
-            int custW = Dpi(64);
-            int selGap = Dpi(12);
-            int selTotalW = profW + selGap + dnsW + Dpi(6) + custW;
+            int profW = Dpi(188);
+            int scopeW = Dpi(204);
+            int dnsW = Dpi(188);
+            int custW = Dpi(58);
+            int selGap = Dpi(10);
+            int selTotalW = profW + selGap + scopeW + selGap + dnsW + Dpi(6) + custW;
             int selLeft = (heroCenter.Width - selTotalW) / 2;
 
             _lblHeaderProfile = new Label();
@@ -1444,7 +1493,7 @@ namespace RobloxDPITurbo
             _lblHeaderProfile.BackColor = Color.Transparent;
 
             _cboProfile = CreateDarkComboBox(profW);
-            _cboProfile.DropDownWidth = Dpi(390);
+            _cboProfile.DropDownWidth = Dpi(370);
             _cboProfile.Location = new Point(selLeft, selYCombo);
             _cboProfile.Items.Add(new ProfileOption(
                 DpiMode.ZeroStutterAutoTtl,
@@ -1462,18 +1511,33 @@ namespace RobloxDPITurbo
                 "Klasik Uyumluluk — Eski modem ve ağ kartları için",
                 "Akıllı Dengeli modda sorun yaşayan eski modemler veya özel ağ kartları için standart uyumluluk ayarı."));
             _cboProfile.Items.Add(new ProfileOption(
-                DpiMode.FilteredRobloxDiscord,
-                "Seçili Siteler (Liste Modu)",
-                "Seçili Siteler (Liste Modu) — Yalnızca listedeki sitelerde çalışır",
-                "Yalnızca 3. sekmedeki özel alan adı listenizde devreye girer; diğer tüm sitelere hiç dokunmaz."));
-            _cboProfile.Items.Add(new ProfileOption(
                 DpiMode.SuperonlineBadSeq,
                 "Tam Güç (Katı ISS)",
                 "Tam Güç (Katı ISS) — Superonline ve sıkı engeller için",
                 "Superonline gibi sıkı engelleme yapan internet sağlayıcıları için en güçlü engel aşma yöntemi."));
+            _cboProfile.Items.Add(new ProfileOption(
+                DpiMode.Custom,
+                "Özel Ayar (Gelişmiş)",
+                "Özel Ayar — Ayarlar > Özel Profil tekniklerini kullanır",
+                "Ayarlar > Özel Profil sekmesinde tek tek işaretlediğiniz bypass tekniklerini uygular."));
             _cboProfile.SelectedIndex = 0;
 
-            int dnsLeft = _cboProfile.Right + selGap;
+            int scopeLeft = _cboProfile.Right + selGap;
+            _lblHeaderScope = new Label();
+            _lblHeaderScope.UseMnemonic = false;
+            _lblHeaderScope.Text = L.T("header.scope_short", "Kapsam / Liste");
+            _lblHeaderScope.ForeColor = ThemeMuted;
+            _lblHeaderScope.Font = new Font("Segoe UI", 8.0F, FontStyle.Bold);
+            _lblHeaderScope.AutoSize = true;
+            _lblHeaderScope.Location = new Point(scopeLeft, selYLabel);
+            _lblHeaderScope.BackColor = Color.Transparent;
+
+            _cboScope = CreateDarkComboBox(scopeW);
+            _cboScope.DropDownWidth = Dpi(340);
+            _cboScope.Location = new Point(scopeLeft, selYCombo);
+            PopulateScopeDropdown("all_traffic");
+
+            int dnsLeft = _cboScope.Right + selGap;
             _lblHeaderDns = new Label();
             _lblHeaderDns.UseMnemonic = false;
             _lblHeaderDns.Text = L.T("header.dns_short", "DNS");
@@ -1497,7 +1561,7 @@ namespace RobloxDPITurbo
             _cboDns.Items.Add(new DnsOption("dns.doh_google", "Şifreli DNS — Google", "8.8.8.8", 53, true, "https://8.8.8.8/dns-query", false));
             _cboDns.SelectedIndex = 0;
 
-            _btnCustomDns = CreateActionButton("Özel...", ThemeHover, 64, 29);
+            _btnCustomDns = CreateActionButton("Özel...", ThemeHover, 58, 29);
             _btnCustomDns.Font = new Font("Segoe UI", 8.0F, FontStyle.Bold);
             _btnCustomDns.Size = new Size(custW, Dpi(29));
             _btnCustomDns.Location = new Point(_cboDns.Right + Dpi(6), selYCombo);
@@ -1508,6 +1572,8 @@ namespace RobloxDPITurbo
             heroCenter.Controls.Add(_btnQuickWizard);
             heroCenter.Controls.Add(_lblHeaderProfile);
             heroCenter.Controls.Add(_cboProfile);
+            heroCenter.Controls.Add(_lblHeaderScope);
+            heroCenter.Controls.Add(_cboScope);
             heroCenter.Controls.Add(_lblHeaderDns);
             heroCenter.Controls.Add(_cboDns);
             heroCenter.Controls.Add(_btnCustomDns);
@@ -1919,6 +1985,7 @@ namespace RobloxDPITurbo
             _toolTip.SetToolTip(_statusBadgePanel, L.T("tip.status_badge"));
             _toolTip.SetToolTip(_lblStatusBadge, L.T("tip.status_badge"));
             _toolTip.SetToolTip(_cboProfile, L.T("tip.cbo_profile"));
+            if (_cboScope != null) _toolTip.SetToolTip(_cboScope, L.T("tip.cbo_scope"));
             _toolTip.SetToolTip(_cboDns, L.T("tip.cbo_dns"));
             _toolTip.SetToolTip(_btnCustomDns, L.T("tip.custom_dns"));
             _toolTip.SetToolTip(_lblUptime, L.T("tip.uptime"));
@@ -2148,20 +2215,44 @@ namespace RobloxDPITurbo
 
         private Panel BuildSettingsTabPanel()
         {
+            Panel outerPanel = new Panel();
+            outerPanel.Width = Dpi(860);
+            outerPanel.BackColor = ThemeBg;
+
+            // Top sub-tab bar: [General Settings & Site Lists] | [Custom Profile (Bypass Techniques)]
+            _panelSettingsSubTabs = new Panel();
+            _panelSettingsSubTabs.Dock = DockStyle.Top;
+            _panelSettingsSubTabs.Height = Dpi(38);
+            _panelSettingsSubTabs.BackColor = ThemeBg;
+            _panelSettingsSubTabs.Padding = new Padding(0, 0, 0, Dpi(8));
+
+            _btnSubTabGeneral = CreateActionButton(L.T("settings.subtab.general", "⚙ Genel Ayarlar & Site Listeleri"), ThemeBlue, 224, 30);
+            _btnSubTabGeneral.Location = new Point(0, 0);
+            _btnSubTabGeneral.Click += delegate(object sender, EventArgs e) { SwitchSettingsSubTab(0); };
+
+            _btnSubTabCustom = CreateActionButton(L.T("settings.subtab.custom", "🎛️ Özel Profil (Bypass Teknikleri)"), ThemeHover, 236, 30);
+            _btnSubTabCustom.Location = new Point(_btnSubTabGeneral.Right + Dpi(8), 0);
+            _btnSubTabCustom.Click += delegate(object sender, EventArgs e) { SwitchSettingsSubTab(1); };
+
+            _panelSettingsSubTabs.Controls.Add(_btnSubTabGeneral);
+            _panelSettingsSubTabs.Controls.Add(_btnSubTabCustom);
+
             Panel panel = new Panel();
+            panel.Dock = DockStyle.Fill;
             panel.Width = Dpi(860);
             panel.BackColor = ThemeBg;
             panel.AutoScroll = true;
+            _panelSettingsGeneralHost = panel;
 
             // Top settings card sized cleanly so 940x620 needs zero scrollbars at 100% DPI (AutoScroll fallback for 150%+ DPI)
             CardPanel settingsCard = new CardPanel();
             settingsCard.Dock = DockStyle.Top;
             settingsCard.Width = Dpi(830);
-            settingsCard.Height = Dpi(252);
+            settingsCard.Height = Dpi(234);
             settingsCard.CardBackColor = ThemeSurface;
             settingsCard.BorderColor = ThemeBorder;
             settingsCard.CornerRadius = Dpi(12);
-            settingsCard.Padding = new Padding(Dpi(14), Dpi(10), Dpi(14), Dpi(10));
+            settingsCard.Padding = new Padding(Dpi(14), Dpi(10), Dpi(14), Dpi(8));
 
             _panelSettingsScroll = new Panel();
             _panelSettingsScroll.Width = Dpi(798);
@@ -2276,10 +2367,10 @@ namespace RobloxDPITurbo
                 LayoutSettingsCardControls();
             };
 
-            _btnLatencyTweaks = CreateToolbarFlowButton(L.T("settings.btn.tweaks_checking", "⚡ Windows Ağ Hızlandırma: Kontrol Ediliyor"), ThemeBlueDark, 220, 28);
-            _btnDefenderGuide = CreateToolbarFlowButton(L.T("settings.btn.defender_guide", "🛡️ Antivirüs İstisna Rehberi"), ThemeHover, 162, 28);
-            _btnExportProfile = CreateToolbarFlowButton(L.T("settings.btn.backup_export", "💾 Ayarları Yedekle"), ThemeHover, 124, 28);
-            _btnImportProfile = CreateToolbarFlowButton(L.T("settings.btn.backup_import", "📂 Yedekten Yükle"), ThemeHover, 124, 28);
+            _btnLatencyTweaks = CreateToolbarFlowButton(L.T("settings.btn.tweaks_checking", "⚡ Windows Ağ Hızlandırma: Kontrol Ediliyor"), ThemeBlueDark, 200, 26);
+            _btnDefenderGuide = CreateToolbarFlowButton(L.T("settings.btn.defender_guide", "🛡️ Antivirüs İstisna Rehberi"), ThemeHover, 148, 26);
+            _btnExportProfile = CreateToolbarFlowButton(L.T("settings.btn.backup_export", "💾 Ayarları Yedekle"), ThemeHover, 114, 26);
+            _btnImportProfile = CreateToolbarFlowButton(L.T("settings.btn.backup_import", "📂 Yedekten Yükle"), ThemeHover, 114, 26);
 
             _panelSettingsToolsFlow.Controls.Add(_btnLatencyTweaks);
             _panelSettingsToolsFlow.Controls.Add(_btnDefenderGuide);
@@ -2468,8 +2559,41 @@ namespace RobloxDPITurbo
 
             editorFrame.Controls.Add(_txtDomainList);
 
+            _panelCountryPackBar = new Panel();
+            _panelCountryPackBar.Dock = DockStyle.Top;
+            _panelCountryPackBar.Width = Dpi(830);
+            _panelCountryPackBar.Height = Dpi(32);
+            _panelCountryPackBar.BackColor = Color.Transparent;
+
+            _lblCountryPack = new Label();
+            _lblCountryPack.UseMnemonic = false;
+            _lblCountryPack.Text = L.T("country.label", "Ülke Paketi:");
+            _lblCountryPack.ForeColor = ThemeMuted;
+            _lblCountryPack.Font = new Font("Segoe UI", 8.5F, FontStyle.Bold);
+            _lblCountryPack.AutoSize = true;
+            _lblCountryPack.Location = new Point(0, Dpi(7));
+            _lblCountryPack.BackColor = Color.Transparent;
+
+            _cboCountryPack = CreateDarkComboBox(Dpi(280));
+            _cboCountryPack.DropDownWidth = Dpi(340);
+            _cboCountryPack.Location = new Point(Dpi(86), Dpi(3));
+
+            _btnLoadCountryPack = CreateActionButton(L.T("country.load_btn", "Paketi Yükle"), ThemeBlue, 96, 25);
+            _btnOpenCountriesFolder = CreateActionButton(L.T("country.folder_btn", "Klasörü Aç"), ThemeHover, 90, 25);
+
+            _panelCountryPackBar.Controls.Add(_lblCountryPack);
+            _panelCountryPackBar.Controls.Add(_cboCountryPack);
+            _panelCountryPackBar.Controls.Add(_btnLoadCountryPack);
+            _panelCountryPackBar.Controls.Add(_btnOpenCountriesFolder);
+            _panelCountryPackBar.Resize += delegate(object sender, EventArgs e)
+            {
+                LayoutEditorToolbars();
+            };
+            RefreshCountryPacksDropdown();
+
             editorSection.Controls.Add(editorFrame);
             editorSection.Controls.Add(_panelQuickAddBar);
+            editorSection.Controls.Add(_panelCountryPackBar);
             editorSection.Controls.Add(_panelEditorToolbar);
 
             LayoutSettingsCardControls();
@@ -2487,7 +2611,7 @@ namespace RobloxDPITurbo
                     return;
                 }
 
-                int targetEditorH = Math.Max(Dpi(250), panel.ClientSize.Height - settingsCard.Height - spacer.Height);
+                int targetEditorH = Math.Max(Dpi(215), panel.ClientSize.Height - settingsCard.Height - spacer.Height);
                 if (editorSection.Height != targetEditorH)
                 {
                     adjustingEditorHeight = true;
@@ -2502,7 +2626,457 @@ namespace RobloxDPITurbo
                 }
             };
 
-            return panel;
+            _panelSettingsCustomHost = BuildCustomProfilePanel();
+            _panelSettingsCustomHost.Dock = DockStyle.Fill;
+            _panelSettingsCustomHost.Visible = false;
+
+            outerPanel.Controls.Add(_panelSettingsCustomHost);
+            outerPanel.Controls.Add(_panelSettingsGeneralHost);
+            outerPanel.Controls.Add(_panelSettingsSubTabs);
+            SwitchSettingsSubTab(0);
+
+            return outerPanel;
+        }
+
+        private Panel BuildCustomProfilePanel()
+        {
+            Panel host = new Panel();
+            host.BackColor = ThemeBg;
+            host.AutoScroll = true;
+
+            // Top template & activate card
+            CardPanel topCard = new CardPanel();
+            topCard.Dock = DockStyle.Top;
+            topCard.Height = Dpi(86);
+            topCard.CardBackColor = ThemeSurface;
+            topCard.BorderColor = ThemeBorder;
+            topCard.CornerRadius = Dpi(12);
+            topCard.Padding = new Padding(Dpi(14), Dpi(10), Dpi(14), Dpi(10));
+
+            _lblCustomHeader = new Label();
+            _lblCustomHeader.UseMnemonic = false;
+            _lblCustomHeader.Text = L.T("custom.header", "Özel Profil — Bypass & Maskeleme Teknikleri");
+            _lblCustomHeader.ForeColor = ThemeText;
+            _lblCustomHeader.Font = new Font("Segoe UI", 9.5F, FontStyle.Bold);
+            _lblCustomHeader.AutoSize = true;
+            _lblCustomHeader.Location = new Point(Dpi(14), Dpi(10));
+            _lblCustomHeader.BackColor = Color.Transparent;
+
+            _lblCustomSub = new Label();
+            _lblCustomSub.UseMnemonic = false;
+            _lblCustomSub.Text = L.T("custom.sub", "Ana ekranda Profil olarak 'Özel Ayar' seçildiğinde aşağıdaki işaretli teknikler birlikte çalışır.");
+            _lblCustomSub.ForeColor = ThemeMuted;
+            _lblCustomSub.Font = new Font("Segoe UI", 8.0F, FontStyle.Regular);
+            _lblCustomSub.AutoSize = false;
+            _lblCustomSub.Size = new Size(Dpi(640), Dpi(16));
+            _lblCustomSub.AutoEllipsis = true;
+            _lblCustomSub.Location = new Point(Dpi(14), Dpi(30));
+            _lblCustomSub.BackColor = Color.Transparent;
+
+            _lblCustomCopy = new Label();
+            _lblCustomCopy.UseMnemonic = false;
+            _lblCustomCopy.Text = L.T("custom.copy_label", "Şablon Kopyala:");
+            _lblCustomCopy.ForeColor = ThemeMuted;
+            _lblCustomCopy.Font = new Font("Segoe UI", 8.25F, FontStyle.Bold);
+            _lblCustomCopy.AutoSize = true;
+            _lblCustomCopy.Location = new Point(Dpi(14), Dpi(54));
+            _lblCustomCopy.BackColor = Color.Transparent;
+
+            int btnY = Dpi(49);
+            _btnCopyPure = CreateActionButton(L.T("custom.copy.pure", "Hafif & Hızlı"), ThemeHover, 94, 26);
+            _btnCopyBalanced = CreateActionButton(L.T("custom.copy.balanced", "Akıllı Dengeli"), ThemeHover, 98, 26);
+            _btnCopyClassic = CreateActionButton(L.T("custom.copy.classic", "Klasik"), ThemeHover, 66, 26);
+            _btnCopyBadSeq = CreateActionButton(L.T("custom.copy.badseq", "Tam Güç"), ThemeHover, 78, 26);
+            _btnActivateCustom = CreateActionButton(L.T("custom.activate_btn", "✓ Özel Profili Seç"), ThemeEmerald, 134, 26);
+
+            _btnCopyPure.Click += delegate(object s, EventArgs e) { CopyPresetToCustomOptions(DpiMode.PureFragmentation); };
+            _btnCopyBalanced.Click += delegate(object s, EventArgs e) { CopyPresetToCustomOptions(DpiMode.ZeroStutterAutoTtl); };
+            _btnCopyClassic.Click += delegate(object s, EventArgs e) { CopyPresetToCustomOptions(DpiMode.ClassicFixedTtl5); };
+            _btnCopyBadSeq.Click += delegate(object s, EventArgs e) { CopyPresetToCustomOptions(DpiMode.SuperonlineBadSeq); };
+            _btnActivateCustom.Click += delegate(object s, EventArgs e) { ActivateCustomProfileFromBuilder(); };
+
+            topCard.Controls.Add(_lblCustomHeader);
+            topCard.Controls.Add(_lblCustomSub);
+            topCard.Controls.Add(_lblCustomCopy);
+            topCard.Controls.Add(_btnCopyPure);
+            topCard.Controls.Add(_btnCopyBalanced);
+            topCard.Controls.Add(_btnCopyClassic);
+            topCard.Controls.Add(_btnCopyBadSeq);
+            topCard.Controls.Add(_btnActivateCustom);
+
+            topCard.Resize += delegate(object s, EventArgs e)
+            {
+                int w = Math.Max(Dpi(420), topCard.ClientSize.Width);
+                _lblCustomSub.Width = Math.Max(Dpi(240), w - Dpi(28));
+                int x = _lblCustomCopy.Right + Dpi(8);
+                _btnCopyPure.Location = new Point(x, btnY);
+                _btnCopyBalanced.Location = new Point(_btnCopyPure.Right + Dpi(6), btnY);
+                _btnCopyClassic.Location = new Point(_btnCopyBalanced.Right + Dpi(6), btnY);
+                _btnCopyBadSeq.Location = new Point(_btnCopyClassic.Right + Dpi(6), btnY);
+                int actX = Math.Max(_btnCopyBadSeq.Right + Dpi(8), w - _btnActivateCustom.Width - Dpi(14));
+                _btnActivateCustom.Location = new Point(actX, btnY);
+            };
+
+            Panel topSpacer = new Panel();
+            topSpacer.Dock = DockStyle.Top;
+            topSpacer.Height = Dpi(10);
+            topSpacer.BackColor = ThemeBg;
+
+            // 2x2 Grid of Bypass Technique Cards
+            TableLayoutPanel grid = new TableLayoutPanel();
+            grid.Dock = DockStyle.Top;
+            grid.ColumnCount = 2;
+            grid.RowCount = 2;
+            grid.BackColor = ThemeBg;
+            grid.Height = Dpi(372);
+            grid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50.0F));
+            grid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50.0F));
+            grid.RowStyles.Add(new RowStyle(SizeType.Absolute, Dpi(200)));
+            grid.RowStyles.Add(new RowStyle(SizeType.Absolute, Dpi(166)));
+
+            // Group 1: TLS / SNI Fragmentation
+            _chkCustTlsFrag = CreateSettingsCheckBox(L.T("custom.chk.tls_frag", "TLS ClientHello Parçalama (2'li Bölme)"), true);
+            _chkCustTls3Way = CreateSettingsCheckBox(L.T("custom.chk.tls_3way", "3'lü Agresif TLS Parçalama"), false);
+            _chkCustReverseOrder = CreateSettingsCheckBox(L.T("custom.chk.reverse", "Ters Sıralı Gönderim (Out-of-Order)"), true);
+            _chkCustMidSni = CreateSettingsCheckBox(L.T("custom.chk.mid_sni", "Mid-SNI Ortadan Bölme"), true);
+            _chkCustRandomSni = CreateSettingsCheckBox(L.T("custom.chk.rand_sni", "Rastgele SNI Kaydırma (±2 Bayt)"), true);
+            CardPanel grpTls = CreateCustomGroupCard(
+                L.T("custom.grp.tls", "TLS / SNI Parçalama"),
+                out _lblCustGrpTls,
+                new CheckBox[] { _chkCustTlsFrag, _chkCustTls3Way, _chkCustReverseOrder, _chkCustMidSni, _chkCustRandomSni });
+            grpTls.Margin = new Padding(0, 0, Dpi(6), Dpi(8));
+
+            // Group 2: Fake Packet (Desync)
+            _chkCustFakeAutoTtl = CreateSettingsCheckBox(L.T("custom.chk.fake_autottl", "Auto-TTL Sahte Paket (Akıllı Mesafe)"), true);
+            _chkCustFakeFixedTtl5 = CreateSettingsCheckBox(L.T("custom.chk.fake_ttl5", "Sabit TTL=5 Sahte Paket"), false);
+            _chkCustFakeBadSeq = CreateSettingsCheckBox(L.T("custom.chk.fake_badseq", "BadSeq Sahte Paket (Seq - 10000)"), false);
+            _chkCustFakeWrongChksum = CreateSettingsCheckBox(L.T("custom.chk.fake_chksum", "Bozuk Checksum (Wrong Chksum)"), false);
+            _chkCustFakeDynamicTls = CreateSettingsCheckBox(L.T("custom.chk.fake_dynamic", "Dinamik Gerçekçi Sahte TLS Havuzu"), true);
+            _chkCustFakeBurst2x = CreateSettingsCheckBox(L.T("custom.chk.fake_burst2x", "2x Çift Sahte Paket Gönderimi (Burst)"), false);
+            CardPanel grpFake = CreateCustomGroupCard(
+                L.T("custom.grp.fake", "Sahte Paket (Fake / Desync)"),
+                out _lblCustGrpFake,
+                new CheckBox[] { _chkCustFakeAutoTtl, _chkCustFakeFixedTtl5, _chkCustFakeBadSeq, _chkCustFakeWrongChksum, _chkCustFakeDynamicTls, _chkCustFakeBurst2x });
+            grpFake.Margin = new Padding(Dpi(6), 0, 0, Dpi(8));
+
+            // Group 3: HTTP & Passive DPI
+            _chkCustHttpHostTamper = CreateSettingsCheckBox(L.T("custom.chk.http_host", "HTTP Host Başlığı Dönüşümü (hOsT:)"), false);
+            _chkCustHttpFrag = CreateSettingsCheckBox(L.T("custom.chk.http_frag", "HTTP (Port 80) İstek Parçalama"), true);
+            _chkCustBlockPassiveDpi = CreateSettingsCheckBox(L.T("custom.chk.passive_dpi", "Pasif DPI Engelleme (Sahte 302 Düşür)"), true);
+            CardPanel grpHttp = CreateCustomGroupCard(
+                L.T("custom.grp.http", "HTTP & Pasif DPI Koruması"),
+                out _lblCustGrpHttp,
+                new CheckBox[] { _chkCustHttpHostTamper, _chkCustHttpFrag, _chkCustBlockPassiveDpi });
+            grpHttp.Margin = new Padding(0, 0, Dpi(6), 0);
+
+            // Group 4: UDP & Protocol Layer
+            _chkCustBlockQuic = CreateSettingsCheckBox(L.T("custom.chk.quic", "QUIC (UDP 443) Engelleme → TCP"), true);
+            _chkCustDiscordRtc = CreateSettingsCheckBox(L.T("custom.chk.discord_rtc", "Discord Ses (RTC) UDP Desync"), true);
+            _chkCustDiscordMulti = CreateSettingsCheckBox(L.T("custom.chk.discord_multi", "Discord 2x Kısa-TTL Çoklu Desync"), true);
+            _chkCustBlockIpv6 = CreateSettingsCheckBox(L.T("custom.chk.ipv6_dns", "IPv6 DNS Sızıntı Koruması"), true);
+            CardPanel grpProto = CreateCustomGroupCard(
+                L.T("custom.grp.proto", "UDP & Protokol Katmanı"),
+                out _lblCustGrpProto,
+                new CheckBox[] { _chkCustBlockQuic, _chkCustDiscordRtc, _chkCustDiscordMulti, _chkCustBlockIpv6 });
+            grpProto.Margin = new Padding(Dpi(6), 0, 0, 0);
+
+            grid.Controls.Add(grpTls, 0, 0);
+            grid.Controls.Add(grpFake, 1, 0);
+            grid.Controls.Add(grpHttp, 0, 1);
+            grid.Controls.Add(grpProto, 1, 1);
+
+            CheckBox[] allCustomChecks = GetAllCustomBypassCheckBoxes();
+            for (int i = 0; i < allCustomChecks.Length; i++)
+            {
+                if (allCustomChecks[i] != null)
+                {
+                    allCustomChecks[i].CheckedChanged += OnCustomBypassOptionChanged;
+                }
+            }
+
+            host.Controls.Add(grid);
+            host.Controls.Add(topSpacer);
+            host.Controls.Add(topCard);
+            return host;
+        }
+
+        private CardPanel CreateCustomGroupCard(string title, out Label headerLabel, CheckBox[] checkboxes)
+        {
+            CardPanel card = new CardPanel();
+            card.Dock = DockStyle.Fill;
+            card.CardBackColor = ThemeSurface;
+            card.BorderColor = ThemeBorder;
+            card.CornerRadius = Dpi(12);
+            card.Padding = new Padding(Dpi(12), Dpi(10), Dpi(12), Dpi(10));
+
+            headerLabel = new Label();
+            headerLabel.UseMnemonic = false;
+            headerLabel.Text = title;
+            headerLabel.ForeColor = ThemeEmeraldBright;
+            headerLabel.Font = new Font("Segoe UI", 9.0F, FontStyle.Bold);
+            headerLabel.AutoSize = true;
+            headerLabel.Location = new Point(Dpi(12), Dpi(10));
+            headerLabel.BackColor = Color.Transparent;
+            card.Controls.Add(headerLabel);
+
+            int y = Dpi(34);
+            for (int i = 0; i < checkboxes.Length; i++)
+            {
+                CheckBox chk = checkboxes[i];
+                if (chk != null)
+                {
+                    chk.Location = new Point(Dpi(12), y);
+                    card.Controls.Add(chk);
+                    y += Dpi(25);
+                }
+            }
+
+            return card;
+        }
+
+        private CheckBox[] GetAllCustomBypassCheckBoxes()
+        {
+            return new CheckBox[]
+            {
+                _chkCustTlsFrag,
+                _chkCustTls3Way,
+                _chkCustReverseOrder,
+                _chkCustMidSni,
+                _chkCustRandomSni,
+                _chkCustFakeAutoTtl,
+                _chkCustFakeFixedTtl5,
+                _chkCustFakeBadSeq,
+                _chkCustFakeWrongChksum,
+                _chkCustFakeDynamicTls,
+                _chkCustFakeBurst2x,
+                _chkCustHttpHostTamper,
+                _chkCustHttpFrag,
+                _chkCustBlockPassiveDpi,
+                _chkCustBlockQuic,
+                _chkCustDiscordRtc,
+                _chkCustDiscordMulti,
+                _chkCustBlockIpv6
+            };
+        }
+
+        private void SwitchSettingsSubTab(int index)
+        {
+            _settingsSubTabIndex = (index == 1) ? 1 : 0;
+            if (_panelSettingsGeneralHost != null)
+            {
+                _panelSettingsGeneralHost.Visible = (_settingsSubTabIndex == 0);
+            }
+            if (_panelSettingsCustomHost != null)
+            {
+                _panelSettingsCustomHost.Visible = (_settingsSubTabIndex == 1);
+            }
+            if (_btnSubTabGeneral != null)
+            {
+                _btnSubTabGeneral.BackColor = (_settingsSubTabIndex == 0) ? ThemeBlue : ThemeHover;
+                _btnSubTabGeneral.ForeColor = (_settingsSubTabIndex == 0) ? Color.White : ThemeText;
+            }
+            if (_btnSubTabCustom != null)
+            {
+                _btnSubTabCustom.BackColor = (_settingsSubTabIndex == 1) ? ThemeBlue : ThemeHover;
+                _btnSubTabCustom.ForeColor = (_settingsSubTabIndex == 1) ? Color.White : ThemeText;
+            }
+        }
+
+        private void SyncCustomCheckboxesFromOptions()
+        {
+            if (_customBypassOptions == null || _chkCustTlsFrag == null)
+            {
+                return;
+            }
+
+            bool prevInit = _isInitializing;
+            _isInitializing = true;
+            try
+            {
+                _chkCustTlsFrag.Checked = _customBypassOptions.TlsFragmentation;
+                _chkCustTls3Way.Checked = _customBypassOptions.TlsThreeWaySplit;
+                _chkCustReverseOrder.Checked = _customBypassOptions.ReverseOrderSplit;
+                _chkCustMidSni.Checked = _customBypassOptions.MidSniSplit;
+                _chkCustRandomSni.Checked = _customBypassOptions.RandomizeSniSplit;
+                _chkCustFakeAutoTtl.Checked = _customBypassOptions.FakeAutoTtl;
+                _chkCustFakeFixedTtl5.Checked = _customBypassOptions.FakeFixedTtl5;
+                _chkCustFakeBadSeq.Checked = _customBypassOptions.FakeBadSeq;
+                _chkCustFakeWrongChksum.Checked = _customBypassOptions.FakeWrongChecksum;
+                _chkCustFakeDynamicTls.Checked = _customBypassOptions.FakeDynamicTls;
+                _chkCustFakeBurst2x.Checked = _customBypassOptions.FakeBurst2x;
+                _chkCustHttpHostTamper.Checked = _customBypassOptions.HttpHostTamper;
+                _chkCustHttpFrag.Checked = _customBypassOptions.HttpFragmentation;
+                _chkCustBlockPassiveDpi.Checked = _customBypassOptions.BlockPassiveDpi;
+                _chkCustBlockQuic.Checked = _customBypassOptions.BlockQuic;
+                _chkCustDiscordRtc.Checked = _customBypassOptions.DiscordRtcDesync;
+                _chkCustDiscordMulti.Checked = _customBypassOptions.DiscordMultiDesync;
+                _chkCustBlockIpv6.Checked = _customBypassOptions.BlockIpv6Dns;
+            }
+            finally
+            {
+                _isInitializing = prevInit;
+            }
+        }
+
+        private void SyncOptionsFromCustomCheckboxes()
+        {
+            if (_customBypassOptions == null || _chkCustTlsFrag == null)
+            {
+                return;
+            }
+
+            _customBypassOptions.TlsFragmentation = _chkCustTlsFrag.Checked;
+            _customBypassOptions.TlsThreeWaySplit = _chkCustTls3Way.Checked;
+            _customBypassOptions.ReverseOrderSplit = _chkCustReverseOrder.Checked;
+            _customBypassOptions.MidSniSplit = _chkCustMidSni.Checked;
+            _customBypassOptions.RandomizeSniSplit = _chkCustRandomSni.Checked;
+            _customBypassOptions.FakeAutoTtl = _chkCustFakeAutoTtl.Checked;
+            _customBypassOptions.FakeFixedTtl5 = _chkCustFakeFixedTtl5.Checked;
+            _customBypassOptions.FakeBadSeq = _chkCustFakeBadSeq.Checked;
+            _customBypassOptions.FakeWrongChecksum = _chkCustFakeWrongChksum.Checked;
+            _customBypassOptions.FakeDynamicTls = _chkCustFakeDynamicTls.Checked;
+            _customBypassOptions.FakeBurst2x = _chkCustFakeBurst2x.Checked;
+            _customBypassOptions.HttpHostTamper = _chkCustHttpHostTamper.Checked;
+            _customBypassOptions.HttpFragmentation = _chkCustHttpFrag.Checked;
+            _customBypassOptions.BlockPassiveDpi = _chkCustBlockPassiveDpi.Checked;
+            _customBypassOptions.BlockQuic = _chkCustBlockQuic.Checked;
+            _customBypassOptions.DiscordRtcDesync = _chkCustDiscordRtc.Checked;
+            _customBypassOptions.DiscordMultiDesync = _chkCustDiscordMulti.Checked;
+            _customBypassOptions.BlockIpv6Dns = _chkCustBlockIpv6.Checked;
+        }
+
+        private void CopyPresetToCustomOptions(DpiMode presetMode)
+        {
+            _customBypassOptions = CustomBypassOptions.FromPreset(presetMode);
+            SyncCustomCheckboxesFromOptions();
+            SavePreferences();
+            QueueLog(L.F("custom.copied_log_fmt", L.ProfileShortName(presetMode)));
+
+            if (_engine.IsRunning && GetSelectedMode() == DpiMode.Custom)
+            {
+                TryExportWarmDohCache();
+                _engine.Stop();
+                StartEngineInternal(false);
+            }
+        }
+
+        private void ActivateCustomProfileFromBuilder()
+        {
+            int idx = FindProfileComboIndex(DpiMode.Custom);
+            if (idx >= 0 && _cboProfile != null)
+            {
+                _cboProfile.SelectedIndex = idx;
+                QueueLog(L.T("custom.activated_log", "[ÖZEL PROFİL] Ana profil 'Özel Ayar (Gelişmiş)' olarak seçildi."));
+            }
+        }
+
+        private void OnCustomBypassOptionChanged(object sender, EventArgs e)
+        {
+            if (_isInitializing || _strategyRunning || _isShuttingDown)
+            {
+                return;
+            }
+
+            SyncOptionsFromCustomCheckboxes();
+            SavePreferences();
+            if (_engine.IsRunning && GetSelectedMode() == DpiMode.Custom)
+            {
+                QueueLog("[BİLGİ] Özel Profil bypass tekniği değiştirildi; motor yeniden başlatılıyor...");
+                TryExportWarmDohCache();
+                _engine.Stop();
+                StartEngineInternal(false);
+            }
+        }
+
+        private void PopulateScopeDropdown(string preserveId)
+        {
+            if (_cboScope == null)
+            {
+                return;
+            }
+
+            string targetId = preserveId;
+            if (string.IsNullOrEmpty(targetId))
+            {
+                ScopeOption cur = _cboScope.SelectedItem as ScopeOption;
+                targetId = cur != null ? cur.Id : "all_traffic";
+            }
+
+            bool prevInit = _isInitializing;
+            _isInitializing = true;
+            try
+            {
+                _cboScope.BeginUpdate();
+                _cboScope.Items.Clear();
+                _cboScope.Items.Add(new ScopeOption("all_traffic", "scope.all_traffic", "Tüm Trafik (Her Bağlantı)", null));
+                _cboScope.Items.Add(new ScopeOption("roblox_only", "scope.roblox_only", "Sadece Roblox", null));
+                _cboScope.Items.Add(new ScopeOption("discord_only", "scope.discord_only", "Sadece Discord", null));
+                _cboScope.Items.Add(new ScopeOption("roblox_discord", "scope.roblox_discord", "Roblox + Discord", null));
+
+                List<CountryPack> packs = CountryPacks.DiscoverAll(AppDomain.CurrentDomain.BaseDirectory);
+                for (int i = 0; i < packs.Count; i++)
+                {
+                    _cboScope.Items.Add(new ScopeOption("country:" + packs[i].Id, null, packs[i].NameTr, packs[i]));
+                }
+
+                _cboScope.Items.Add(new ScopeOption("custom_list", "scope.custom_list", "Özel Liste (Ayarlar)", null));
+
+                int selectIdx = 0;
+                for (int i = 0; i < _cboScope.Items.Count; i++)
+                {
+                    ScopeOption opt = _cboScope.Items[i] as ScopeOption;
+                    if (opt != null && string.Equals(opt.Id, targetId, StringComparison.OrdinalIgnoreCase))
+                    {
+                        selectIdx = i;
+                        break;
+                    }
+                }
+                if (_cboScope.Items.Count > 0)
+                {
+                    _cboScope.SelectedIndex = selectIdx;
+                }
+            }
+            finally
+            {
+                _cboScope.EndUpdate();
+                _isInitializing = prevInit;
+            }
+        }
+
+        private ScopeOption GetSelectedScopeOption()
+        {
+            if (_cboScope != null)
+            {
+                ScopeOption opt = _cboScope.SelectedItem as ScopeOption;
+                if (opt != null)
+                {
+                    return opt;
+                }
+            }
+            return new ScopeOption("all_traffic", "scope.all_traffic", "Tüm Trafik (Her Bağlantı)", null);
+        }
+
+        private string GetSelectedScopeId()
+        {
+            return GetSelectedScopeOption().Id;
+        }
+
+        private void SelectScopeById(string scopeId)
+        {
+            if (_cboScope == null || string.IsNullOrEmpty(scopeId))
+            {
+                return;
+            }
+
+            for (int i = 0; i < _cboScope.Items.Count; i++)
+            {
+                ScopeOption opt = _cboScope.Items[i] as ScopeOption;
+                if (opt != null && string.Equals(opt.Id, scopeId, StringComparison.OrdinalIgnoreCase))
+                {
+                    _cboScope.SelectedIndex = i;
+                    return;
+                }
+            }
         }
 
         private static CheckBox CreateSettingsCheckBox(string text, bool defaultChecked)
@@ -2593,7 +3167,8 @@ namespace RobloxDPITurbo
                 _chkAutoStart,
                 _chkGameMode,
                 _chkGameModeAutoStop,
-                _chkMiniOverlay
+                _chkMiniOverlay,
+                _chkBlockNonEuRoblox
             };
             for (int i = 0; i < leftBoxes.Length; i++)
             {
@@ -2671,6 +3246,22 @@ namespace RobloxDPITurbo
                 {
                     _lblWhitelistInfo.Size = new Size(Math.Max(Dpi(120), w - Dpi(4)), Dpi(20));
                 }
+            }
+
+            if (_panelCountryPackBar != null &&
+                _lblCountryPack != null &&
+                _cboCountryPack != null &&
+                _btnLoadCountryPack != null &&
+                _btnOpenCountriesFolder != null)
+            {
+                int cw = Math.Max(Dpi(420), _panelCountryPackBar.ClientSize.Width);
+                _lblCountryPack.Location = new Point(0, Dpi(7));
+                _btnOpenCountriesFolder.Location = new Point(cw - _btnOpenCountriesFolder.Width, Dpi(3));
+                _btnLoadCountryPack.Location = new Point(_btnOpenCountriesFolder.Left - Dpi(6) - _btnLoadCountryPack.Width, Dpi(3));
+                int cboX = _lblCountryPack.PreferredWidth + Dpi(8);
+                int cboW = Math.Max(Dpi(160), _btnLoadCountryPack.Left - cboX - Dpi(8));
+                _cboCountryPack.Location = new Point(cboX, Dpi(3));
+                _cboCountryPack.Width = cboW;
             }
 
             if (_panelQuickAddBar != null &&
@@ -3163,6 +3754,7 @@ namespace RobloxDPITurbo
             _btnPresetTurkiyeGenel.Click += delegate(object sender, EventArgs e) { ApplyDomainPreset(2); };
 
             _cboProfile.SelectedIndexChanged += OnConfigSelectionChanged;
+            if (_cboScope != null) _cboScope.SelectedIndexChanged += OnConfigSelectionChanged;
             _cboDns.SelectedIndexChanged += OnConfigSelectionChanged;
             _chkAutoStart.CheckedChanged += OnAutoStartCheckedChanged;
             _chkBlockQuic.CheckedChanged += OnEngineProtectionOptionChanged;
@@ -3201,6 +3793,25 @@ namespace RobloxDPITurbo
                         _engine.Stop();
                         StartEngineInternal(false);
                     }
+                }
+            };
+            _btnLoadCountryPack.Click += delegate(object sender, EventArgs e)
+            {
+                LoadSelectedCountryPack();
+            };
+            _btnOpenCountriesFolder.Click += delegate(object sender, EventArgs e)
+            {
+                try
+                {
+                    string cdir = CountryPacks.GetCountriesDirectory(AppDomain.CurrentDomain.BaseDirectory);
+                    if (!Directory.Exists(cdir))
+                    {
+                        Directory.CreateDirectory(cdir);
+                    }
+                    Process.Start("explorer.exe", "\"" + cdir + "\"");
+                }
+                catch
+                {
                 }
             };
             _chkGameMode.CheckedChanged += OnGameModeCheckedChanged;
@@ -3811,6 +4422,8 @@ namespace RobloxDPITurbo
                     return "Seçili Siteler (Liste Modu)";
                 case DpiMode.SuperonlineBadSeq:
                     return "Tam Güç (Katı ISS)";
+                case DpiMode.Custom:
+                    return "Özel Ayar (Gelişmiş)";
                 default:
                     return "Akıllı Dengeli (Önerilen)";
             }
@@ -4353,23 +4966,16 @@ namespace RobloxDPITurbo
                 : "https://1.1.1.1/dns-query";
             string dnsDisplay = GetSelectedDnsDisplayShort();
 
-            if (mode == DpiMode.FilteredRobloxDiscord && !File.Exists(_blacklistPath))
-            {
-                string missingMsg = L.F("dlg.engine.missing_list_fmt", RelativeBlacklistDisplay);
-                QueueLog("[HATA] " + missingMsg);
-                if (!silentOnError)
-                {
-                    MessageBox.Show(missingMsg, "VeloDPI", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                }
-                UpdateRunningVisualState(false);
-                return;
-            }
+            ScopeOption scopeOpt = GetSelectedScopeOption();
+            string scopeId = scopeOpt.Id;
+            bool isAllTraffic = string.Equals(scopeId, "all_traffic", StringComparison.OrdinalIgnoreCase);
 
             DpiEngineConfig cfg = new DpiEngineConfig();
             cfg.Mode = mode;
             cfg.DnsIpv4 = dnsIp;
             cfg.DnsPort = dnsPort;
             cfg.BlacklistFilePath = _blacklistPath;
+            cfg.InlineDomainList = null;
             cfg.ExcludeListFilePath = _whitelistPath;
             cfg.PrewarmDnsOnStart = true;
             cfg.BlockIpv6Dns = true;
@@ -4383,6 +4989,44 @@ namespace RobloxDPITurbo
             cfg.UseDohProxy = useDoh;
             cfg.DohEndpointUrl = DpiEngine.NormalizeDohEndpointUrl(dohUrl);
             cfg.EnableDohFailover = true;
+            cfg.OnlyListedDomains = !isAllTraffic;
+            SyncOptionsFromCustomCheckboxes();
+            cfg.CustomOptions = _customBypassOptions.Clone();
+
+            if (string.Equals(scopeId, "roblox_only", StringComparison.OrdinalIgnoreCase))
+            {
+                cfg.InlineDomainList = DefaultRobloxDomains;
+            }
+            else if (string.Equals(scopeId, "discord_only", StringComparison.OrdinalIgnoreCase))
+            {
+                cfg.InlineDomainList = DefaultDiscordDomains;
+            }
+            else if (string.Equals(scopeId, "roblox_discord", StringComparison.OrdinalIgnoreCase))
+            {
+                List<string> both = new List<string>(DefaultRobloxDomains.Length + DefaultDiscordDomains.Length);
+                both.AddRange(DefaultRobloxDomains);
+                both.AddRange(DefaultDiscordDomains);
+                cfg.InlineDomainList = both.ToArray();
+            }
+            else if (scopeOpt.Pack != null && !string.IsNullOrEmpty(scopeOpt.Pack.FilePath))
+            {
+                cfg.BlacklistFilePath = scopeOpt.Pack.FilePath;
+            }
+            else if (string.Equals(scopeId, "custom_list", StringComparison.OrdinalIgnoreCase))
+            {
+                if (!File.Exists(_blacklistPath))
+                {
+                    string missingMsg = L.F("dlg.engine.missing_list_fmt", RelativeBlacklistDisplay);
+                    QueueLog("[HATA] " + missingMsg);
+                    if (!silentOnError)
+                    {
+                        MessageBox.Show(missingMsg, "VeloDPI", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    }
+                    UpdateRunningVisualState(false);
+                    return;
+                }
+                cfg.BlacklistFilePath = _blacklistPath;
+            }
 
             if (cfg.UseDohProxy)
             {
@@ -4427,8 +5071,9 @@ namespace RobloxDPITurbo
             _lastThroughputText = "0.0 KB/s • 0 pkt/s";
 
             QueueLog(string.Format(
-                "[AKTİF] Motor başlatıldı. Profil: {0} | DNS: {1} | Mid-SNI: Açık (Dinamik: {2}) | Sahte-TLS: {3} | Whitelist: {4} | IPv6: {5} | RTC: {6} | QUIC Drop: {7} | DoH: {8}",
+                "[AKTİF] Motor başlatıldı. Profil: {0} | Kapsam: {1} | DNS: {2} | Mid-SNI: Açık (Dinamik: {3}) | Sahte-TLS: {4} | Whitelist: {5} | IPv6: {6} | RTC: {7} | QUIC Drop: {8} | DoH: {9}",
                 _cboProfile.Text,
+                scopeOpt.DisplayName,
                 dnsDisplay,
                 cfg.RandomizeSniSplit ? "Açık" : "Kapalı",
                 cfg.DynamicFakeTls ? "Dinamik" : "Sabit",
@@ -4699,6 +5344,10 @@ namespace RobloxDPITurbo
             {
                 _lblHeaderProfile.Text = L.T("header.profile_short", "Profil");
             }
+            if (_lblHeaderScope != null)
+            {
+                _lblHeaderScope.Text = L.T("header.scope_short", "Kapsam / Liste");
+            }
             if (_lblHeaderDns != null)
             {
                 _lblHeaderDns.Text = L.T("header.dns_short", "DNS");
@@ -4706,6 +5355,10 @@ namespace RobloxDPITurbo
             if (_cboProfile != null)
             {
                 _cboProfile.Invalidate();
+            }
+            if (_cboScope != null)
+            {
+                _cboScope.Invalidate();
             }
             if (_cboDns != null)
             {
@@ -4840,6 +5493,49 @@ namespace RobloxDPITurbo
             if (_chkAutoHeal != null) _chkAutoHeal.Text = L.T("settings.chk.autoheal");
             if (_chkSoundFeedback != null) _chkSoundFeedback.Text = L.T("settings.chk.sound");
             if (_chkBlockNonEuRoblox != null) _chkBlockNonEuRoblox.Text = L.T("region.lock_checkbox");
+            if (_btnSubTabGeneral != null) ResizeActionButtonText(_btnSubTabGeneral, L.T("settings.subtab.general"), 224);
+            if (_btnSubTabCustom != null)
+            {
+                ResizeActionButtonText(_btnSubTabCustom, L.T("settings.subtab.custom"), 236);
+                if (_btnSubTabGeneral != null)
+                {
+                    _btnSubTabCustom.Location = new Point(_btnSubTabGeneral.Right + Dpi(8), 0);
+                }
+            }
+            if (_lblCustomHeader != null) _lblCustomHeader.Text = L.T("custom.header");
+            if (_lblCustomSub != null) _lblCustomSub.Text = L.T("custom.sub");
+            if (_lblCustomCopy != null) _lblCustomCopy.Text = L.T("custom.copy_label");
+            if (_btnCopyPure != null) ResizeActionButtonText(_btnCopyPure, L.T("custom.copy.pure"), 94);
+            if (_btnCopyBalanced != null) ResizeActionButtonText(_btnCopyBalanced, L.T("custom.copy.balanced"), 98);
+            if (_btnCopyClassic != null) ResizeActionButtonText(_btnCopyClassic, L.T("custom.copy.classic"), 66);
+            if (_btnCopyBadSeq != null) ResizeActionButtonText(_btnCopyBadSeq, L.T("custom.copy.badseq"), 78);
+            if (_btnActivateCustom != null) ResizeActionButtonText(_btnActivateCustom, L.T("custom.activate_btn"), 134);
+            if (_lblCustGrpTls != null) _lblCustGrpTls.Text = L.T("custom.grp.tls");
+            if (_lblCustGrpFake != null) _lblCustGrpFake.Text = L.T("custom.grp.fake");
+            if (_lblCustGrpHttp != null) _lblCustGrpHttp.Text = L.T("custom.grp.http");
+            if (_lblCustGrpProto != null) _lblCustGrpProto.Text = L.T("custom.grp.proto");
+            if (_chkCustTlsFrag != null) _chkCustTlsFrag.Text = L.T("custom.chk.tls_frag");
+            if (_chkCustTls3Way != null) _chkCustTls3Way.Text = L.T("custom.chk.tls_3way");
+            if (_chkCustReverseOrder != null) _chkCustReverseOrder.Text = L.T("custom.chk.reverse");
+            if (_chkCustMidSni != null) _chkCustMidSni.Text = L.T("custom.chk.mid_sni");
+            if (_chkCustRandomSni != null) _chkCustRandomSni.Text = L.T("custom.chk.rand_sni");
+            if (_chkCustFakeAutoTtl != null) _chkCustFakeAutoTtl.Text = L.T("custom.chk.fake_autottl");
+            if (_chkCustFakeFixedTtl5 != null) _chkCustFakeFixedTtl5.Text = L.T("custom.chk.fake_ttl5");
+            if (_chkCustFakeBadSeq != null) _chkCustFakeBadSeq.Text = L.T("custom.chk.fake_badseq");
+            if (_chkCustFakeWrongChksum != null) _chkCustFakeWrongChksum.Text = L.T("custom.chk.fake_chksum");
+            if (_chkCustFakeDynamicTls != null) _chkCustFakeDynamicTls.Text = L.T("custom.chk.fake_dynamic");
+            if (_chkCustFakeBurst2x != null) _chkCustFakeBurst2x.Text = L.T("custom.chk.fake_burst2x");
+            if (_chkCustHttpHostTamper != null) _chkCustHttpHostTamper.Text = L.T("custom.chk.http_host");
+            if (_chkCustHttpFrag != null) _chkCustHttpFrag.Text = L.T("custom.chk.http_frag");
+            if (_chkCustBlockPassiveDpi != null) _chkCustBlockPassiveDpi.Text = L.T("custom.chk.passive_dpi");
+            if (_chkCustBlockQuic != null) _chkCustBlockQuic.Text = L.T("custom.chk.quic");
+            if (_chkCustDiscordRtc != null) _chkCustDiscordRtc.Text = L.T("custom.chk.discord_rtc");
+            if (_chkCustDiscordMulti != null) _chkCustDiscordMulti.Text = L.T("custom.chk.discord_multi");
+            if (_chkCustBlockIpv6 != null) _chkCustBlockIpv6.Text = L.T("custom.chk.ipv6_dns");
+            if (_lblCountryPack != null) _lblCountryPack.Text = L.T("country.label");
+            if (_btnLoadCountryPack != null) ResizeActionButtonText(_btnLoadCountryPack, L.T("country.load_btn"), 96);
+            if (_btnOpenCountriesFolder != null) ResizeActionButtonText(_btnOpenCountriesFolder, L.T("country.folder_btn"), 90);
+            RefreshCountryPacksDropdown();
             if (_lblIspPreset != null) _lblIspPreset.Text = L.T("isp.label");
             if (_btnApplyIspPreset != null) ResizeActionButtonText(_btnApplyIspPreset, L.T("isp.apply"), 90);
             if (_lblAutoNote != null) _lblAutoNote.Text = L.T("settings.auto_note");
@@ -6504,6 +7200,10 @@ namespace RobloxDPITurbo
                             {
                                 _cboProfile.SelectedIndex = profIdx;
                             }
+                            if (res.RecommendedMode == DpiMode.FilteredRobloxDiscord)
+                            {
+                                SelectScopeById("roblox_discord");
+                            }
 
                             int dnsIdx = SelectDnsOptionFromStrategy(
                                 res.RecommendedDnsEndpoint,
@@ -6813,6 +7513,23 @@ namespace RobloxDPITurbo
             {
                 _chkBlockNonEuRoblox.Enabled = enabled;
             }
+            if (_cboScope != null)
+            {
+                _cboScope.Enabled = enabled;
+            }
+            CheckBox[] customChecks = GetAllCustomBypassCheckBoxes();
+            for (int i = 0; i < customChecks.Length; i++)
+            {
+                if (customChecks[i] != null)
+                {
+                    customChecks[i].Enabled = enabled;
+                }
+            }
+            if (_btnCopyPure != null) _btnCopyPure.Enabled = enabled;
+            if (_btnCopyBalanced != null) _btnCopyBalanced.Enabled = enabled;
+            if (_btnCopyClassic != null) _btnCopyClassic.Enabled = enabled;
+            if (_btnCopyBadSeq != null) _btnCopyBadSeq.Enabled = enabled;
+            if (_btnActivateCustom != null) _btnActivateCustom.Enabled = enabled;
             if (_btnAutoTune != null && !_benchmarkRunning && !_autoTuneRunning)
             {
                 _btnAutoTune.Enabled = enabled;
@@ -6841,10 +7558,11 @@ namespace RobloxDPITurbo
 
         private int FindProfileComboIndex(DpiMode mode)
         {
+            DpiMode target = (mode == DpiMode.FilteredRobloxDiscord) ? DpiMode.ZeroStutterAutoTtl : mode;
             for (int i = 0; i < _cboProfile.Items.Count; i++)
             {
                 ProfileOption opt = _cboProfile.Items[i] as ProfileOption;
-                if (opt != null && opt.Mode == mode)
+                if (opt != null && opt.Mode == target)
                 {
                     return i;
                 }
@@ -7505,6 +8223,7 @@ namespace RobloxDPITurbo
                     {
                         _engine.BlockNonEuRobloxServers = _chkBlockNonEuRoblox.Checked;
                     }
+                    SyncCustomCheckboxesFromOptions();
                     ApplyLocalization();
                     RebuildTrayDnsSubmenu();
                     SyncTraySelectionMenus();
@@ -7546,6 +8265,85 @@ namespace RobloxDPITurbo
                     QueueLog("[HATA] Profil içe aktarılamadı: " + msg);
                     MessageBox.Show(L.F("dlg.profile.import_err_fmt", msg), L.T("dlg.error_title", "Hata"), MessageBoxButtons.OK, MessageBoxIcon.Error);
                 }
+            }
+        }
+
+        private void RefreshCountryPacksDropdown()
+        {
+            if (_cboCountryPack == null)
+            {
+                return;
+            }
+
+            string prevId = null;
+            CountryPack current = _cboCountryPack.SelectedItem as CountryPack;
+            if (current != null)
+            {
+                prevId = current.Id;
+            }
+
+            List<CountryPack> packs = CountryPacks.DiscoverAll(AppDomain.CurrentDomain.BaseDirectory);
+            _cboCountryPack.BeginUpdate();
+            try
+            {
+                _cboCountryPack.Items.Clear();
+                if (packs.Count == 0)
+                {
+                    _cboCountryPack.Items.Add(L.T("country.empty", "(lists\\countries\\*.txt bulunamadı)"));
+                    _cboCountryPack.SelectedIndex = 0;
+                    if (_btnLoadCountryPack != null) _btnLoadCountryPack.Enabled = false;
+                }
+                else
+                {
+                    int restoreIdx = 0;
+                    for (int i = 0; i < packs.Count; i++)
+                    {
+                        _cboCountryPack.Items.Add(packs[i]);
+                        if (!string.IsNullOrEmpty(prevId) && string.Equals(packs[i].Id, prevId, StringComparison.OrdinalIgnoreCase))
+                        {
+                            restoreIdx = i;
+                        }
+                    }
+                    _cboCountryPack.SelectedIndex = restoreIdx;
+                    if (_btnLoadCountryPack != null) _btnLoadCountryPack.Enabled = true;
+                }
+            }
+            finally
+            {
+                _cboCountryPack.EndUpdate();
+            }
+        }
+
+        private void LoadSelectedCountryPack()
+        {
+            if (_cboCountryPack == null)
+            {
+                return;
+            }
+
+            CountryPack pack = _cboCountryPack.SelectedItem as CountryPack;
+            if (pack == null || string.IsNullOrEmpty(pack.FilePath) || !File.Exists(pack.FilePath))
+            {
+                RefreshCountryPacksDropdown();
+                return;
+            }
+
+            try
+            {
+                if (_editingWhitelist)
+                {
+                    _editingWhitelist = false;
+                    UpdateEditorModeButtons();
+                }
+
+                string raw = File.ReadAllText(pack.FilePath, Encoding.UTF8);
+                _txtDomainList.Text = NormalizeLineEndings(raw);
+                UpdateDomainCountLabel();
+                QueueLog(L.F("country.loaded_log_fmt", pack.GetDisplayName(L.CurrentLanguage), pack.DomainCount));
+            }
+            catch (Exception ex)
+            {
+                QueueLog("[HATA] Ülke paketi okunamadı: " + ex.Message);
             }
         }
 
@@ -7654,6 +8452,7 @@ namespace RobloxDPITurbo
             if (_btnPresetDiscordOnly != null) _btnPresetDiscordOnly.Visible = showPresets;
             if (_btnPresetTurkiyeGenel != null) _btnPresetTurkiyeGenel.Visible = showPresets;
             if (_lblPresetHint != null) _lblPresetHint.Visible = showPresets;
+            if (_panelCountryPackBar != null) _panelCountryPackBar.Visible = showPresets;
             if (_lblWhitelistInfo != null) _lblWhitelistInfo.Visible = _editingWhitelist;
         }
 
@@ -8040,6 +8839,26 @@ namespace RobloxDPITurbo
                             _chkBlockNonEuRoblox.Checked = ((int)blockNonEuVal) != 0;
                         }
 
+                        object scopeVal = key.GetValue("TargetScope");
+                        if (scopeVal is string && !string.IsNullOrEmpty((string)scopeVal))
+                        {
+                            SelectScopeById((string)scopeVal);
+                        }
+                        else
+                        {
+                            object onlyListedVal = key.GetValue("OnlyListedDomains");
+                            if (onlyListedVal is int && ((int)onlyListedVal) != 0)
+                            {
+                                SelectScopeById("custom_list");
+                            }
+                        }
+
+                        object customMaskVal = key.GetValue("CustomBypassMask");
+                        if (customMaskVal is int)
+                        {
+                            ApplyCustomBypassMask((int)customMaskVal);
+                        }
+
                         object langVal = key.GetValue("Language");
                         if (langVal is string)
                         {
@@ -8099,6 +8918,8 @@ namespace RobloxDPITurbo
                         key.SetValue("SoundFeedback", _chkSoundFeedback.Checked ? 1 : 0, RegistryValueKind.DWord);
                         key.SetValue("CompactMode", _isCompactMode ? 1 : 0, RegistryValueKind.DWord);
                         key.SetValue("BlockNonEuRobloxServers", (_chkBlockNonEuRoblox != null && _chkBlockNonEuRoblox.Checked) ? 1 : 0, RegistryValueKind.DWord);
+                        key.SetValue("TargetScope", GetSelectedScopeId(), RegistryValueKind.String);
+                        key.SetValue("CustomBypassMask", EncodeCustomBypassMask(), RegistryValueKind.DWord);
                         key.SetValue("Language", L.CurrentLanguage ?? "tr", RegistryValueKind.String);
                     }
                 }
@@ -8196,6 +9017,19 @@ namespace RobloxDPITurbo
             if (TryParseJsonBool(topJson, "BlockNonEuRobloxServers", out boolVal) && _chkBlockNonEuRoblox != null)
             {
                 _chkBlockNonEuRoblox.Checked = boolVal;
+            }
+            string scopeStr;
+            if (TryParseJsonString(topJson, "TargetScope", out scopeStr) && !string.IsNullOrEmpty(scopeStr))
+            {
+                SelectScopeById(scopeStr);
+            }
+            else if (TryParseJsonBool(topJson, "OnlyListedDomains", out boolVal) && boolVal)
+            {
+                SelectScopeById("custom_list");
+            }
+            if (TryParseJsonInt(topJson, "CustomBypassMask", out intVal))
+            {
+                ApplyCustomBypassMask(intVal);
             }
             string langStr;
             if (TryParseJsonString(topJson, "Language", out langStr) && !string.IsNullOrEmpty(langStr))
@@ -8432,6 +9266,8 @@ namespace RobloxDPITurbo
             sb.AppendLine(string.Format("  \"SoundFeedback\": {0},", _chkSoundFeedback.Checked ? "true" : "false"));
             sb.AppendLine(string.Format("  \"CompactMode\": {0},", _isCompactMode ? "true" : "false"));
             sb.AppendLine(string.Format("  \"BlockNonEuRobloxServers\": {0},", (_chkBlockNonEuRoblox != null && _chkBlockNonEuRoblox.Checked) ? "true" : "false"));
+            sb.AppendLine(string.Format("  \"TargetScope\": \"{0}\",", EscapeJsonString(GetSelectedScopeId())));
+            sb.AppendLine(string.Format("  \"CustomBypassMask\": {0},", EncodeCustomBypassMask()));
             sb.AppendLine(string.Format("  \"Language\": \"{0}\",", EscapeJsonString(L.CurrentLanguage ?? "tr")));
 
             string npComma = (optionalDomains != null) ? "," : string.Empty;
@@ -9002,6 +9838,94 @@ namespace RobloxDPITurbo
             {
                 return DisplayName;
             }
+        }
+
+        private sealed class ScopeOption
+        {
+            public readonly string Id;
+            public readonly string LocKey;
+            public readonly string FallbackText;
+            public readonly CountryPack Pack;
+
+            public ScopeOption(string id, string locKey, string fallbackText, CountryPack pack)
+            {
+                Id = id;
+                LocKey = locKey;
+                FallbackText = fallbackText;
+                Pack = pack;
+            }
+
+            public string DisplayName
+            {
+                get
+                {
+                    if (Pack != null)
+                    {
+                        return Pack.GetDisplayName(L.CurrentLanguage);
+                    }
+                    if (!string.IsNullOrEmpty(LocKey))
+                    {
+                        return L.T(LocKey, FallbackText);
+                    }
+                    return FallbackText;
+                }
+            }
+
+            public override string ToString()
+            {
+                return DisplayName;
+            }
+        }
+
+        private int EncodeCustomBypassMask()
+        {
+            SyncOptionsFromCustomCheckboxes();
+            CustomBypassOptions c = _customBypassOptions ?? new CustomBypassOptions();
+            int m = 0;
+            if (c.TlsFragmentation) m |= (1 << 0);
+            if (c.TlsThreeWaySplit) m |= (1 << 1);
+            if (c.ReverseOrderSplit) m |= (1 << 2);
+            if (c.MidSniSplit) m |= (1 << 3);
+            if (c.RandomizeSniSplit) m |= (1 << 4);
+            if (c.FakeAutoTtl) m |= (1 << 5);
+            if (c.FakeFixedTtl5) m |= (1 << 6);
+            if (c.FakeBadSeq) m |= (1 << 7);
+            if (c.FakeWrongChecksum) m |= (1 << 8);
+            if (c.FakeDynamicTls) m |= (1 << 9);
+            if (c.FakeBurst2x) m |= (1 << 10);
+            if (c.HttpHostTamper) m |= (1 << 11);
+            if (c.HttpFragmentation) m |= (1 << 12);
+            if (c.BlockPassiveDpi) m |= (1 << 13);
+            if (c.BlockQuic) m |= (1 << 14);
+            if (c.DiscordRtcDesync) m |= (1 << 15);
+            if (c.DiscordMultiDesync) m |= (1 << 16);
+            if (c.BlockIpv6Dns) m |= (1 << 17);
+            return m;
+        }
+
+        private void ApplyCustomBypassMask(int m)
+        {
+            CustomBypassOptions c = new CustomBypassOptions();
+            c.TlsFragmentation = (m & (1 << 0)) != 0;
+            c.TlsThreeWaySplit = (m & (1 << 1)) != 0;
+            c.ReverseOrderSplit = (m & (1 << 2)) != 0;
+            c.MidSniSplit = (m & (1 << 3)) != 0;
+            c.RandomizeSniSplit = (m & (1 << 4)) != 0;
+            c.FakeAutoTtl = (m & (1 << 5)) != 0;
+            c.FakeFixedTtl5 = (m & (1 << 6)) != 0;
+            c.FakeBadSeq = (m & (1 << 7)) != 0;
+            c.FakeWrongChecksum = (m & (1 << 8)) != 0;
+            c.FakeDynamicTls = (m & (1 << 9)) != 0;
+            c.FakeBurst2x = (m & (1 << 10)) != 0;
+            c.HttpHostTamper = (m & (1 << 11)) != 0;
+            c.HttpFragmentation = (m & (1 << 12)) != 0;
+            c.BlockPassiveDpi = (m & (1 << 13)) != 0;
+            c.BlockQuic = (m & (1 << 14)) != 0;
+            c.DiscordRtcDesync = (m & (1 << 15)) != 0;
+            c.DiscordMultiDesync = (m & (1 << 16)) != 0;
+            c.BlockIpv6Dns = (m & (1 << 17)) != 0;
+            _customBypassOptions = c;
+            SyncCustomCheckboxesFromOptions();
         }
 
         private sealed class DnsOption

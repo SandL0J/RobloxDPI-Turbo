@@ -1,0 +1,56 @@
+# @id: tr_isp_optional
+# @code: TR
+# @name_tr: Türkiye — ISS Bazlı / Dönemsel (Ek)
+# @name_en: Turkey — ISP-Specific / Periodic (Extra)
+
+# VeloDPI Turkiye Opsiyonel Ek Filtre (ISS Bazli & Donemsel Bant Daraltma — Aralik 2026)
+# Kapsam: 16 servis | 28 tekil alan adi (Ana liste ile 0 cakisma; ihtiyaca gore etkinlestirin)
+# Uyari: Son bolumdeki sosyal medya siteleri normal zamanda aciktir; yalnizca daraltma aninda acin
+# === SUPERONLINE DPI / BAGLANTI SIFIRLAMA RAPORLANAN MESRU SITELER ===
+# Ninite (Superonline DPI baglanti sifirlama — Kasim 2026 Techolay kullanici raporlari)
+ninite.com
+# LineageOS (Superonline DPI baglanti sifirlama — Kasim 2026 Techolay kullanici raporlari)
+lineageos.org
+# MediaFire (Superonline DPI baglanti sifirlama / zaman asimi — Kasim 2026 Techolay kullanici raporlari)
+mediafire.com
+# === KISMI ISS / DNS / GIZLILIK ARACI FILTRELEMELERI (SUPERONLINE, VODAFONE, TURK TELEKOM) ===
+# Tor Project (BTK 5651 m.6(1)(c) gecmisi; 2026 OONI verisinde cogu agda acik, kati ISS/kurumsal aglarda kismi engelli)
+torproject.org
+# IVPN (EngelliWeb 2025 kismi engel listesi; Ekim 2026 testlerinde bazi ISS'lerde acik)
+ivpn.net
+# Cloudflare DoH & 1.1.1.1 WARP Uclari (Superonline & Vodafone 2025-2026 mudahalesi — cloudflare.com eklenmez)
+cloudflare-dns.com
+one.one.one.one
+# Google Public DNS DoH — Alt Domain Istisnasi (Superonline / TT seffaf DNS yonlendirme)
+dns.google
+# Quad9 DoH — Alt Domain Istisnasi (ISS DNS/DoH mudahale kullanici raporlari)
+dns.quad9.net
+# === DONEMSEL KRIZ BANT DARALTMASI (OONI TR — MART & EYLUL 2025; NORMAL ZAMANLARDA ACIK) ===
+# X / Twitter (19-20 Mart & 8 Eylul 2025 bant daraltma — OONI TR)
+x.com
+twitter.com
+twimg.com
+t.co
+# Instagram (2-10 Agustos 2024 engel; Mart & Eylul 2025 bant daraltma — OONI TR)
+instagram.com
+cdninstagram.com
+# YouTube (Mart & Eylul 2025 bant daraltma & TurkNet gecici DNS mudahalesi — OONI TR)
+youtube.com
+youtu.be
+googlevideo.com
+ytimg.com
+# TikTok (Mart & Eylul 2025 bant daraltma — OONI TR)
+tiktok.com
+tiktokcdn.com
+# WhatsApp (Mart & Eylul 2025 bant daraltma — OONI TR)
+whatsapp.com
+whatsapp.net
+# Telegram (Mart & Eylul 2025 gecici engel/daraltma — OONI TR)
+telegram.org
+t.me
+# Signal (Mart & Eylul 2025 bant daraltma — OONI TR)
+signal.org
+# Facebook (Mart & Eylul 2025 bant daraltma — OONI TR)
+facebook.com
+fbcdn.net
+#### Alıntılanan çalışmalar

@@ -19,7 +19,144 @@ namespace RobloxDPITurbo
         PureFragmentation = 1,
         ClassicFixedTtl5 = 2,
         FilteredRobloxDiscord = 3,
-        SuperonlineBadSeq = 4
+        SuperonlineBadSeq = 4,
+        Custom = 5
+    }
+
+    public sealed class CustomBypassOptions
+    {
+        // TLS / SNI Fragmentation
+        public bool TlsFragmentation { get; set; }
+        public bool TlsThreeWaySplit { get; set; }
+        public bool ReverseOrderSplit { get; set; }
+        public bool MidSniSplit { get; set; }
+        public bool RandomizeSniSplit { get; set; }
+
+        // Fake Packet / Desync
+        public bool FakeAutoTtl { get; set; }
+        public bool FakeFixedTtl5 { get; set; }
+        public bool FakeBadSeq { get; set; }
+        public bool FakeWrongChecksum { get; set; }
+        public bool FakeDynamicTls { get; set; }
+        public bool FakeBurst2x { get; set; }
+
+        // HTTP & Passive DPI
+        public bool HttpHostTamper { get; set; }
+        public bool HttpFragmentation { get; set; }
+        public bool BlockPassiveDpi { get; set; }
+
+        // UDP & Protocol
+        public bool BlockQuic { get; set; }
+        public bool DiscordRtcDesync { get; set; }
+        public bool DiscordMultiDesync { get; set; }
+        public bool BlockIpv6Dns { get; set; }
+
+        public CustomBypassOptions()
+        {
+            // Default mirrors Balanced (ZeroStutterAutoTtl)
+            TlsFragmentation = true;
+            TlsThreeWaySplit = false;
+            ReverseOrderSplit = true;
+            MidSniSplit = true;
+            RandomizeSniSplit = true;
+
+            FakeAutoTtl = true;
+            FakeFixedTtl5 = false;
+            FakeBadSeq = false;
+            FakeWrongChecksum = false;
+            FakeDynamicTls = true;
+            FakeBurst2x = false;
+
+            HttpHostTamper = false;
+            HttpFragmentation = true;
+            BlockPassiveDpi = true;
+
+            BlockQuic = true;
+            DiscordRtcDesync = true;
+            DiscordMultiDesync = true;
+            BlockIpv6Dns = true;
+        }
+
+        public CustomBypassOptions Clone()
+        {
+            CustomBypassOptions c = new CustomBypassOptions();
+            c.TlsFragmentation = TlsFragmentation;
+            c.TlsThreeWaySplit = TlsThreeWaySplit;
+            c.ReverseOrderSplit = ReverseOrderSplit;
+            c.MidSniSplit = MidSniSplit;
+            c.RandomizeSniSplit = RandomizeSniSplit;
+            c.FakeAutoTtl = FakeAutoTtl;
+            c.FakeFixedTtl5 = FakeFixedTtl5;
+            c.FakeBadSeq = FakeBadSeq;
+            c.FakeWrongChecksum = FakeWrongChecksum;
+            c.FakeDynamicTls = FakeDynamicTls;
+            c.FakeBurst2x = FakeBurst2x;
+            c.HttpHostTamper = HttpHostTamper;
+            c.HttpFragmentation = HttpFragmentation;
+            c.BlockPassiveDpi = BlockPassiveDpi;
+            c.BlockQuic = BlockQuic;
+            c.DiscordRtcDesync = DiscordRtcDesync;
+            c.DiscordMultiDesync = DiscordMultiDesync;
+            c.BlockIpv6Dns = BlockIpv6Dns;
+            return c;
+        }
+
+        public static CustomBypassOptions FromPreset(DpiMode mode)
+        {
+            CustomBypassOptions c = new CustomBypassOptions();
+            if (mode == DpiMode.PureFragmentation)
+            {
+                c.TlsFragmentation = true;
+                c.TlsThreeWaySplit = false;
+                c.ReverseOrderSplit = true;
+                c.MidSniSplit = true;
+                c.RandomizeSniSplit = true;
+                c.FakeAutoTtl = false;
+                c.FakeFixedTtl5 = false;
+                c.FakeBadSeq = false;
+                c.FakeWrongChecksum = false;
+                c.FakeDynamicTls = false;
+                c.FakeBurst2x = false;
+                c.HttpHostTamper = false;
+                c.HttpFragmentation = true;
+                c.BlockPassiveDpi = true;
+            }
+            else if (mode == DpiMode.ClassicFixedTtl5)
+            {
+                c.TlsFragmentation = true;
+                c.TlsThreeWaySplit = false;
+                c.ReverseOrderSplit = true;
+                c.MidSniSplit = true;
+                c.RandomizeSniSplit = true;
+                c.FakeAutoTtl = false;
+                c.FakeFixedTtl5 = true;
+                c.FakeBadSeq = false;
+                c.FakeWrongChecksum = false;
+                c.FakeDynamicTls = true;
+                c.FakeBurst2x = false;
+                c.HttpHostTamper = false;
+                c.HttpFragmentation = true;
+                c.BlockPassiveDpi = true;
+            }
+            else if (mode == DpiMode.SuperonlineBadSeq)
+            {
+                c.TlsFragmentation = true;
+                c.TlsThreeWaySplit = true;
+                c.ReverseOrderSplit = true;
+                c.MidSniSplit = true;
+                c.RandomizeSniSplit = true;
+                c.FakeAutoTtl = false;
+                c.FakeFixedTtl5 = false;
+                c.FakeBadSeq = true;
+                c.FakeWrongChecksum = false;
+                c.FakeDynamicTls = true;
+                c.FakeBurst2x = false;
+                c.HttpHostTamper = true;
+                c.HttpFragmentation = true;
+                c.BlockPassiveDpi = true;
+            }
+            return c;
+        }
     }
 
     public sealed class DpiEngineConfig
@@ -28,6 +165,7 @@ namespace RobloxDPITurbo
         public string DnsIpv4 { get; set; }
         public ushort DnsPort { get; set; }
         public string BlacklistFilePath { get; set; }
+        public string[] InlineDomainList { get; set; }
         public bool PrewarmDnsOnStart { get; set; }
         public bool BlockIpv6Dns { get; set; }
         public bool EnableDiscordRtcFix { get; set; }
@@ -41,6 +179,8 @@ namespace RobloxDPITurbo
         public bool EnableWhitelist { get; set; }
         public string ExcludeListFilePath { get; set; }
         public bool EnableDiscordMultiDesync { get; set; }
+        public bool OnlyListedDomains { get; set; }
+        public CustomBypassOptions CustomOptions { get; set; }
 
         public DpiEngineConfig()
         {
@@ -48,6 +188,7 @@ namespace RobloxDPITurbo
             DnsIpv4 = "1.1.1.1";
             DnsPort = 53;
             BlacklistFilePath = null;
+            InlineDomainList = null;
             PrewarmDnsOnStart = true;
             BlockIpv6Dns = true;
             EnableDiscordRtcFix = true;
@@ -61,6 +202,7 @@ namespace RobloxDPITurbo
             EnableWhitelist = true;
             ExcludeListFilePath = null;
             EnableDiscordMultiDesync = true;
+            CustomOptions = new CustomBypassOptions();
         }
     }
 
@@ -243,6 +385,8 @@ namespace RobloxDPITurbo
         private bool _dynamicFakeTls = true;
         private bool _enableWhitelist = true;
         private bool _enableDiscordMultiDesync = true;
+        private bool _blockPassiveDpi = true;
+        private CustomBypassOptions _customOptions = new CustomBypassOptions();
         private string _dohEndpointUrl = "https://1.1.1.1/dns-query";
         private volatile string _activeDohUrl = "https://1.1.1.1/dns-query";
         private volatile string _dohBootstrapHost;
@@ -253,6 +397,7 @@ namespace RobloxDPITurbo
 
         public volatile bool SuppressVerbosePacketLogs;
         public volatile bool BlockNonEuRobloxServers;
+        public volatile bool OnlyListedDomains;
 
         private long _tlsHandshakesFragmented;
         private long _httpRequestsFragmented;
@@ -408,16 +553,32 @@ namespace RobloxDPITurbo
                 _targetDnsIpUint = ((uint)dnsBytes[0] << 24) | ((uint)dnsBytes[1] << 16) | ((uint)dnsBytes[2] << 8) | dnsBytes[3];
                 _targetDnsPort = dnsPort;
                 _activeMode = effective.Mode;
-                _blockIpv6Dns = effective.BlockIpv6Dns;
-                _enableDiscordRtcFix = effective.EnableDiscordRtcFix;
-                _splitAtMidSni = effective.SplitAtMidSni;
-                _randomSplit = effective.RandomizeSniSplit;
-                _blockQuicInitial = effective.BlockQuicInitial;
+                _customOptions = effective.CustomOptions != null ? effective.CustomOptions.Clone() : new CustomBypassOptions();
+                if (_activeMode == DpiMode.Custom)
+                {
+                    _blockIpv6Dns = _customOptions.BlockIpv6Dns;
+                    _enableDiscordRtcFix = _customOptions.DiscordRtcDesync;
+                    _enableDiscordMultiDesync = _customOptions.DiscordMultiDesync;
+                    _splitAtMidSni = _customOptions.MidSniSplit;
+                    _randomSplit = _customOptions.RandomizeSniSplit;
+                    _blockQuicInitial = _customOptions.BlockQuic;
+                    _dynamicFakeTls = _customOptions.FakeDynamicTls;
+                    _blockPassiveDpi = _customOptions.BlockPassiveDpi;
+                }
+                else
+                {
+                    _blockIpv6Dns = effective.BlockIpv6Dns;
+                    _enableDiscordRtcFix = effective.EnableDiscordRtcFix;
+                    _splitAtMidSni = effective.SplitAtMidSni;
+                    _randomSplit = effective.RandomizeSniSplit;
+                    _blockQuicInitial = effective.BlockQuicInitial;
+                    _dynamicFakeTls = effective.DynamicFakeTls;
+                    _enableDiscordMultiDesync = effective.EnableDiscordMultiDesync;
+                    _blockPassiveDpi = true;
+                }
                 _useDohProxy = effective.UseDohProxy;
                 _enableDohFailover = effective.EnableDohFailover;
-                _dynamicFakeTls = effective.DynamicFakeTls;
                 _enableWhitelist = effective.EnableWhitelist;
-                _enableDiscordMultiDesync = effective.EnableDiscordMultiDesync;
                 _dohEndpointUrl = NormalizeDohEndpointUrl(effective.DohEndpointUrl);
                 _activeDohUrl = _dohEndpointUrl;
                 _dohBootstrapHost = null;
@@ -472,9 +633,31 @@ namespace RobloxDPITurbo
                     }
                 }
 
-                // Load domain filter list if FilteredRobloxDiscord mode
+                // Load domain filter list (inline list takes priority over file path)
+                OnlyListedDomains = effective.OnlyListedDomains;
+                bool requireDomainList = (_activeMode == DpiMode.FilteredRobloxDiscord || OnlyListedDomains);
                 HashSet<string> domainSet = null;
-                if (_activeMode == DpiMode.FilteredRobloxDiscord)
+                if (effective.InlineDomainList != null && effective.InlineDomainList.Length > 0)
+                {
+                    domainSet = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                    for (int i = 0; i < effective.InlineDomainList.Length; i++)
+                    {
+                        string d = effective.InlineDomainList[i];
+                        if (!string.IsNullOrEmpty(d))
+                        {
+                            d = d.Trim().TrimStart('.').ToLowerInvariant();
+                            if (d.Length > 0 && !d.StartsWith("#"))
+                            {
+                                domainSet.Add(d);
+                            }
+                        }
+                    }
+                    if (domainSet.Count > 0 && requireDomainList)
+                    {
+                        RaiseLog(string.Format("[BİLGİ] Hedef kapsam listesi yüklendi ({0} alan adı).", domainSet.Count));
+                    }
+                }
+                else
                 {
                     string blacklistPath = effective.BlacklistFilePath;
                     if (string.IsNullOrEmpty(blacklistPath) || !File.Exists(blacklistPath))
@@ -486,23 +669,28 @@ namespace RobloxDPITurbo
                         }
                     }
 
-                    if (string.IsNullOrEmpty(blacklistPath) || !File.Exists(blacklistPath))
+                    if (!string.IsNullOrEmpty(blacklistPath) && File.Exists(blacklistPath))
+                    {
+                        string loadError;
+                        domainSet = LoadDomainSet(blacklistPath, out loadError);
+                        if (requireDomainList && (domainSet == null || domainSet.Count == 0))
+                        {
+                            errorMessage = string.IsNullOrEmpty(loadError)
+                                ? "Alan adı listesi boş veya okunamadı."
+                                : loadError;
+                            return false;
+                        }
+
+                        if (domainSet != null && domainSet.Count > 0 && requireDomainList)
+                        {
+                            RaiseLog(string.Format("[BİLGİ] Filtre listesi yüklendi ({0} alan adı): {1}", domainSet.Count, Path.GetFileName(blacklistPath)));
+                        }
+                    }
+                    else if (requireDomainList)
                     {
                         errorMessage = string.Format("Filtreli mod için alan adı listesi bulunamadı: {0}", blacklistPath ?? "(boş yol)");
                         return false;
                     }
-
-                    string loadError;
-                    domainSet = LoadDomainSet(blacklistPath, out loadError);
-                    if (domainSet == null || domainSet.Count == 0)
-                    {
-                        errorMessage = string.IsNullOrEmpty(loadError)
-                            ? "Alan adı listesi boş veya okunamadı."
-                            : loadError;
-                        return false;
-                    }
-
-                    RaiseLog(string.Format("[BİLGİ] Filtre listesi yüklendi ({0} alan adı): lists\\{1}", domainSet.Count, Path.GetFileName(blacklistPath)));
                 }
                 _allowedDomains = domainSet;
 
@@ -1369,11 +1557,14 @@ namespace RobloxDPITurbo
             // 3) Inbound passive DPI HTTP 302 redirect on port 80 with ip.Id <= 15
             if (!isOutbound && tcpSrcPort == 80 && (tcpFlags & 0x10) != 0 && payloadLen > 0)
             {
-                ushort ipId = ReadUInt16BE(pkt, 4);
-                if (ipId <= 15 && IsPassiveDpiHttpRedirect(pkt, payloadOffset, payloadLen))
+                if (_blockPassiveDpi)
                 {
-                    RaiseLog(string.Format("[DPI-DROP] Pasif DPI HTTP 302 yönlendirmesi engellendi (ip.Id={0}).", ipId));
-                    return; // Drop packet without re-sending
+                    ushort ipId = ReadUInt16BE(pkt, 4);
+                    if (ipId <= 15 && IsPassiveDpiHttpRedirect(pkt, payloadOffset, payloadLen))
+                    {
+                        RaiseLog(string.Format("[DPI-DROP] Pasif DPI HTTP 302 yönlendirmesi engellendi (ip.Id={0}).", ipId));
+                        return; // Drop packet without re-sending
+                    }
                 }
 
                 NativeWinDivert.WinDivertSend(handle, pkt, recvLen, out sentLen, ref addr);
@@ -1438,8 +1629,8 @@ namespace RobloxDPITurbo
                 return;
             }
 
-            // FilteredRobloxDiscord mode: only circumvent matching domains (or absent SNI per --allow-no-sni)
-            if (_activeMode == DpiMode.FilteredRobloxDiscord && !string.IsNullOrEmpty(domain))
+            // FilteredRobloxDiscord mode or OnlyListedDomains toggle: only circumvent matching domains (or absent SNI per --allow-no-sni)
+            if ((_activeMode == DpiMode.FilteredRobloxDiscord || OnlyListedDomains) && !string.IsNullOrEmpty(domain))
             {
                 if (!IsDomainMatched(domain, _allowedDomains))
                 {
@@ -1448,18 +1639,56 @@ namespace RobloxDPITurbo
                 }
             }
 
-            // Equal-length HTTP Host tampering in SuperonlineBadSeq mode (no byte insertion/deletion)
-            if (_activeMode == DpiMode.SuperonlineBadSeq && isHttp)
+            // Equal-length HTTP Host tampering (SuperonlineBadSeq or Custom HttpHostTamper)
+            bool doHttpHostTamper = (_activeMode == DpiMode.SuperonlineBadSeq) ||
+                (_activeMode == DpiMode.Custom && _customOptions.HttpHostTamper);
+            if (doHttpHostTamper && isHttp)
             {
                 TamperHttpHostInPlace(pkt, payloadOffset, payloadLen);
             }
 
-            // Send fake packet if active mode enables fake injection
+            // Send fake packet(s) according to active mode / custom options
             byte fakeTtlUsed = 0;
             bool usedBadSeq = false;
-            if (_activeMode == DpiMode.SuperonlineBadSeq)
+            if (_activeMode == DpiMode.Custom)
             {
-                SendFakePacket(handle, pkt, fakeBuf, ipHdrLen, tcpHdrLen, isTls, 128, true, ref addr);
+                int repeatCount = _customOptions.FakeBurst2x ? 2 : 1;
+                bool wrongChksum = _customOptions.FakeWrongChecksum;
+                bool anyExplicitFake = _customOptions.FakeBadSeq || _customOptions.FakeAutoTtl || _customOptions.FakeFixedTtl5;
+
+                for (int rep = 0; rep < repeatCount; rep++)
+                {
+                    if (_customOptions.FakeBadSeq)
+                    {
+                        SendFakePacket(handle, pkt, fakeBuf, ipHdrLen, tcpHdrLen, isTls, 128, true, wrongChksum, ref addr);
+                        fakeTtlUsed = 128;
+                        usedBadSeq = true;
+                    }
+                    if (_customOptions.FakeAutoTtl)
+                    {
+                        byte recordedServerTtl = _serverTtlByClientPort[tcpSrcPort];
+                        byte autoTtl = ComputeAutoTtl(recordedServerTtl);
+                        if (autoTtl > 0)
+                        {
+                            SendFakePacket(handle, pkt, fakeBuf, ipHdrLen, tcpHdrLen, isTls, autoTtl, false, wrongChksum, ref addr);
+                            fakeTtlUsed = autoTtl;
+                        }
+                    }
+                    if (_customOptions.FakeFixedTtl5)
+                    {
+                        SendFakePacket(handle, pkt, fakeBuf, ipHdrLen, tcpHdrLen, isTls, 5, false, wrongChksum, ref addr);
+                        fakeTtlUsed = 5;
+                    }
+                    if (!anyExplicitFake && wrongChksum)
+                    {
+                        SendFakePacket(handle, pkt, fakeBuf, ipHdrLen, tcpHdrLen, isTls, 128, false, true, ref addr);
+                        fakeTtlUsed = 128;
+                    }
+                }
+            }
+            else if (_activeMode == DpiMode.SuperonlineBadSeq)
+            {
+                SendFakePacket(handle, pkt, fakeBuf, ipHdrLen, tcpHdrLen, isTls, 128, true, false, ref addr);
                 fakeTtlUsed = 128;
                 usedBadSeq = true;
             }
@@ -1478,7 +1707,7 @@ namespace RobloxDPITurbo
 
                 if (fakeTtl > 0)
                 {
-                    SendFakePacket(handle, pkt, fakeBuf, ipHdrLen, tcpHdrLen, isTls, fakeTtl, false, ref addr);
+                    SendFakePacket(handle, pkt, fakeBuf, ipHdrLen, tcpHdrLen, isTls, fakeTtl, false, false, ref addr);
                     fakeTtlUsed = fakeTtl;
                 }
             }
@@ -1486,9 +1715,12 @@ namespace RobloxDPITurbo
             int hdrTotalLen = ipHdrLen + tcpHdrLen;
             ushort origIpId = ReadUInt16BE(pkt, 4);
             uint origSeq = ReadUInt32BE(pkt, ipHdrLen + 4);
+            bool reverseOrder = (_activeMode != DpiMode.Custom) || _customOptions.ReverseOrderSplit;
 
-            // SuperonlineBadSeq 3-way reverse multi-split on TLS ClientHello (payloadLen > 10)
-            if (_activeMode == DpiMode.SuperonlineBadSeq && isTls && payloadLen > 10)
+            // 3-way multi-split on TLS ClientHello (SuperonlineBadSeq or Custom TlsThreeWaySplit)
+            bool doThreeWaySplit = ((_activeMode == DpiMode.SuperonlineBadSeq) ||
+                (_activeMode == DpiMode.Custom && _customOptions.TlsThreeWaySplit)) && isTls && payloadLen > 10;
+            if (doThreeWaySplit)
             {
                 int split1 = 2;
                 int split2;
@@ -1512,51 +1744,100 @@ namespace RobloxDPITurbo
                 int frag2TotalLen = hdrTotalLen + frag2PayloadLen;
                 int frag1TotalLen = hdrTotalLen + split1;
 
-                // Fragment 3 (split2 .. end)
-                Buffer.BlockCopy(pkt, 0, frag2Buf, 0, hdrTotalLen);
-                Buffer.BlockCopy(pkt, payloadOffset + split2, frag2Buf, hdrTotalLen, frag3PayloadLen);
-                WriteUInt16BE(frag2Buf, 2, (ushort)frag3TotalLen);
-                WriteUInt16BE(frag2Buf, 4, unchecked((ushort)(origIpId + 2)));
-                WriteUInt32BE(frag2Buf, ipHdrLen + 4, unchecked(origSeq + (uint)split2));
-                frag2Buf[10] = 0;
-                frag2Buf[11] = 0;
-                frag2Buf[ipHdrLen + 16] = 0;
-                frag2Buf[ipHdrLen + 17] = 0;
+                if (reverseOrder)
+                {
+                    // Reverse: Fragment 3 -> Fragment 2 -> Fragment 1
+                    Buffer.BlockCopy(pkt, 0, frag2Buf, 0, hdrTotalLen);
+                    Buffer.BlockCopy(pkt, payloadOffset + split2, frag2Buf, hdrTotalLen, frag3PayloadLen);
+                    WriteUInt16BE(frag2Buf, 2, (ushort)frag3TotalLen);
+                    WriteUInt16BE(frag2Buf, 4, unchecked((ushort)(origIpId + 2)));
+                    WriteUInt32BE(frag2Buf, ipHdrLen + 4, unchecked(origSeq + (uint)split2));
+                    frag2Buf[10] = 0;
+                    frag2Buf[11] = 0;
+                    frag2Buf[ipHdrLen + 16] = 0;
+                    frag2Buf[ipHdrLen + 17] = 0;
 
-                WINDIVERT_ADDRESS addr3 = addr;
-                addr3.ClearChecksumFlags();
-                NativeWinDivert.WinDivertHelperCalcChecksums(frag2Buf, (uint)frag3TotalLen, ref addr3, 0);
-                NativeWinDivert.WinDivertSend(handle, frag2Buf, (uint)frag3TotalLen, out sentLen, ref addr3);
+                    WINDIVERT_ADDRESS addr3 = addr;
+                    addr3.ClearChecksumFlags();
+                    NativeWinDivert.WinDivertHelperCalcChecksums(frag2Buf, (uint)frag3TotalLen, ref addr3, 0);
+                    NativeWinDivert.WinDivertSend(handle, frag2Buf, (uint)frag3TotalLen, out sentLen, ref addr3);
 
-                // Fragment 2 (split1 .. split2; clear FIN/PSH)
-                Buffer.BlockCopy(pkt, 0, frag2Buf, 0, hdrTotalLen);
-                Buffer.BlockCopy(pkt, payloadOffset + split1, frag2Buf, hdrTotalLen, frag2PayloadLen);
-                WriteUInt16BE(frag2Buf, 2, (ushort)frag2TotalLen);
-                WriteUInt16BE(frag2Buf, 4, unchecked((ushort)(origIpId + 1)));
-                WriteUInt32BE(frag2Buf, ipHdrLen + 4, unchecked(origSeq + (uint)split1));
-                frag2Buf[ipHdrLen + 13] = (byte)(frag2Buf[ipHdrLen + 13] & ~0x09);
-                frag2Buf[10] = 0;
-                frag2Buf[11] = 0;
-                frag2Buf[ipHdrLen + 16] = 0;
-                frag2Buf[ipHdrLen + 17] = 0;
+                    Buffer.BlockCopy(pkt, 0, frag2Buf, 0, hdrTotalLen);
+                    Buffer.BlockCopy(pkt, payloadOffset + split1, frag2Buf, hdrTotalLen, frag2PayloadLen);
+                    WriteUInt16BE(frag2Buf, 2, (ushort)frag2TotalLen);
+                    WriteUInt16BE(frag2Buf, 4, unchecked((ushort)(origIpId + 1)));
+                    WriteUInt32BE(frag2Buf, ipHdrLen + 4, unchecked(origSeq + (uint)split1));
+                    frag2Buf[ipHdrLen + 13] = (byte)(frag2Buf[ipHdrLen + 13] & ~0x09);
+                    frag2Buf[10] = 0;
+                    frag2Buf[11] = 0;
+                    frag2Buf[ipHdrLen + 16] = 0;
+                    frag2Buf[ipHdrLen + 17] = 0;
 
-                WINDIVERT_ADDRESS addr2 = addr;
-                addr2.ClearChecksumFlags();
-                NativeWinDivert.WinDivertHelperCalcChecksums(frag2Buf, (uint)frag2TotalLen, ref addr2, 0);
-                NativeWinDivert.WinDivertSend(handle, frag2Buf, (uint)frag2TotalLen, out sentLen, ref addr2);
+                    WINDIVERT_ADDRESS addr2 = addr;
+                    addr2.ClearChecksumFlags();
+                    NativeWinDivert.WinDivertHelperCalcChecksums(frag2Buf, (uint)frag2TotalLen, ref addr2, 0);
+                    NativeWinDivert.WinDivertSend(handle, frag2Buf, (uint)frag2TotalLen, out sentLen, ref addr2);
 
-                // Fragment 1 in place (0 .. split1; clear FIN/PSH)
-                WriteUInt16BE(pkt, 2, (ushort)frag1TotalLen);
-                pkt[ipHdrLen + 13] = (byte)(pkt[ipHdrLen + 13] & ~0x09);
-                pkt[10] = 0;
-                pkt[11] = 0;
-                pkt[ipHdrLen + 16] = 0;
-                pkt[ipHdrLen + 17] = 0;
+                    WriteUInt16BE(pkt, 2, (ushort)frag1TotalLen);
+                    pkt[ipHdrLen + 13] = (byte)(pkt[ipHdrLen + 13] & ~0x09);
+                    pkt[10] = 0;
+                    pkt[11] = 0;
+                    pkt[ipHdrLen + 16] = 0;
+                    pkt[ipHdrLen + 17] = 0;
 
-                WINDIVERT_ADDRESS addr1 = addr;
-                addr1.ClearChecksumFlags();
-                NativeWinDivert.WinDivertHelperCalcChecksums(pkt, (uint)frag1TotalLen, ref addr1, 0);
-                NativeWinDivert.WinDivertSend(handle, pkt, (uint)frag1TotalLen, out sentLen, ref addr1);
+                    WINDIVERT_ADDRESS addr1 = addr;
+                    addr1.ClearChecksumFlags();
+                    NativeWinDivert.WinDivertHelperCalcChecksums(pkt, (uint)frag1TotalLen, ref addr1, 0);
+                    NativeWinDivert.WinDivertSend(handle, pkt, (uint)frag1TotalLen, out sentLen, ref addr1);
+                }
+                else
+                {
+                    // Forward: Fragment 1 -> Fragment 2 -> Fragment 3 (copy via frag2Buf so pkt stays intact)
+                    Buffer.BlockCopy(pkt, 0, frag2Buf, 0, hdrTotalLen);
+                    Buffer.BlockCopy(pkt, payloadOffset, frag2Buf, hdrTotalLen, split1);
+                    WriteUInt16BE(frag2Buf, 2, (ushort)frag1TotalLen);
+                    frag2Buf[ipHdrLen + 13] = (byte)(frag2Buf[ipHdrLen + 13] & ~0x09);
+                    frag2Buf[10] = 0;
+                    frag2Buf[11] = 0;
+                    frag2Buf[ipHdrLen + 16] = 0;
+                    frag2Buf[ipHdrLen + 17] = 0;
+
+                    WINDIVERT_ADDRESS addr1 = addr;
+                    addr1.ClearChecksumFlags();
+                    NativeWinDivert.WinDivertHelperCalcChecksums(frag2Buf, (uint)frag1TotalLen, ref addr1, 0);
+                    NativeWinDivert.WinDivertSend(handle, frag2Buf, (uint)frag1TotalLen, out sentLen, ref addr1);
+
+                    Buffer.BlockCopy(pkt, 0, frag2Buf, 0, hdrTotalLen);
+                    Buffer.BlockCopy(pkt, payloadOffset + split1, frag2Buf, hdrTotalLen, frag2PayloadLen);
+                    WriteUInt16BE(frag2Buf, 2, (ushort)frag2TotalLen);
+                    WriteUInt16BE(frag2Buf, 4, unchecked((ushort)(origIpId + 1)));
+                    WriteUInt32BE(frag2Buf, ipHdrLen + 4, unchecked(origSeq + (uint)split1));
+                    frag2Buf[ipHdrLen + 13] = (byte)(frag2Buf[ipHdrLen + 13] & ~0x09);
+                    frag2Buf[10] = 0;
+                    frag2Buf[11] = 0;
+                    frag2Buf[ipHdrLen + 16] = 0;
+                    frag2Buf[ipHdrLen + 17] = 0;
+
+                    WINDIVERT_ADDRESS addr2 = addr;
+                    addr2.ClearChecksumFlags();
+                    NativeWinDivert.WinDivertHelperCalcChecksums(frag2Buf, (uint)frag2TotalLen, ref addr2, 0);
+                    NativeWinDivert.WinDivertSend(handle, frag2Buf, (uint)frag2TotalLen, out sentLen, ref addr2);
+
+                    Buffer.BlockCopy(pkt, 0, frag2Buf, 0, hdrTotalLen);
+                    Buffer.BlockCopy(pkt, payloadOffset + split2, frag2Buf, hdrTotalLen, frag3PayloadLen);
+                    WriteUInt16BE(frag2Buf, 2, (ushort)frag3TotalLen);
+                    WriteUInt16BE(frag2Buf, 4, unchecked((ushort)(origIpId + 2)));
+                    WriteUInt32BE(frag2Buf, ipHdrLen + 4, unchecked(origSeq + (uint)split2));
+                    frag2Buf[10] = 0;
+                    frag2Buf[11] = 0;
+                    frag2Buf[ipHdrLen + 16] = 0;
+                    frag2Buf[ipHdrLen + 17] = 0;
+
+                    WINDIVERT_ADDRESS addr3 = addr;
+                    addr3.ClearChecksumFlags();
+                    NativeWinDivert.WinDivertHelperCalcChecksums(frag2Buf, (uint)frag3TotalLen, ref addr3, 0);
+                    NativeWinDivert.WinDivertSend(handle, frag2Buf, (uint)frag3TotalLen, out sentLen, ref addr3);
+                }
 
                 Interlocked.Increment(ref _tlsHandshakesFragmented);
 
@@ -1564,16 +1845,38 @@ namespace RobloxDPITurbo
                 {
                     string targetLabel3 = string.IsNullOrEmpty(domain) ? "(SNI yok)" : domain;
                     RaiseLog(string.Format(
-                        "[TLS-SNI] {0} -> 3'lü Ters Parça ({1}+{2}+{3}B) + BadSeq(TTL=128)",
+                        "[TLS-SNI] {0} -> 3'lü {1}Parça ({2}+{3}+{4}B){5}",
                         targetLabel3,
+                        reverseOrder ? "Ters " : "",
                         split1,
                         frag2PayloadLen,
-                        frag3PayloadLen));
+                        frag3PayloadLen,
+                        usedBadSeq ? " + BadSeq(TTL=128)" : (fakeTtlUsed > 0 ? " + Sahte(TTL=" + fakeTtlUsed + ")" : "")));
                 }
                 return;
             }
 
-            // Reverse Native Fragmentation: split at Mid-SNI when enabled and valid, otherwise offset 2; send Fragment 2 FIRST, Fragment 1 SECOND
+            // Custom mode: if fragmentation is disabled for this protocol, send original packet directly
+            if (_activeMode == DpiMode.Custom)
+            {
+                bool shouldFrag = isTls ? _customOptions.TlsFragmentation : _customOptions.HttpFragmentation;
+                if (!shouldFrag)
+                {
+                    if (doHttpHostTamper && isHttp)
+                    {
+                        pkt[10] = 0;
+                        pkt[11] = 0;
+                        pkt[ipHdrLen + 16] = 0;
+                        pkt[ipHdrLen + 17] = 0;
+                        addr.ClearChecksumFlags();
+                        NativeWinDivert.WinDivertHelperCalcChecksums(pkt, recvLen, ref addr, 0);
+                    }
+                    NativeWinDivert.WinDivertSend(handle, pkt, recvLen, out sentLen, ref addr);
+                    return;
+                }
+            }
+
+            // 2-way Native Fragmentation: split at Mid-SNI when enabled and valid, otherwise offset 2
             int splitPos = 2;
             if (isTls && _splitAtMidSni && sniOffset > 2 && sniLen > 2 && payloadLen > 4)
             {
@@ -1585,34 +1888,68 @@ namespace RobloxDPITurbo
             int frag2SingleTotalLen = hdrTotalLen + frag2SinglePayloadLen;
             int frag1SingleTotalLen = hdrTotalLen + splitPos;
 
-            // Build Fragment 2 (remaining bytes, SeqNum = origSeq + splitPos)
-            Buffer.BlockCopy(pkt, 0, frag2Buf, 0, hdrTotalLen);
-            Buffer.BlockCopy(pkt, payloadOffset + splitPos, frag2Buf, hdrTotalLen, frag2SinglePayloadLen);
-            WriteUInt16BE(frag2Buf, 2, (ushort)frag2SingleTotalLen);
-            WriteUInt16BE(frag2Buf, 4, unchecked((ushort)(origIpId + 1)));
-            WriteUInt32BE(frag2Buf, ipHdrLen + 4, unchecked(origSeq + (uint)splitPos));
-            frag2Buf[10] = 0;
-            frag2Buf[11] = 0;
-            frag2Buf[ipHdrLen + 16] = 0;
-            frag2Buf[ipHdrLen + 17] = 0;
+            if (reverseOrder)
+            {
+                // Reverse: Fragment 2 FIRST, Fragment 1 SECOND
+                Buffer.BlockCopy(pkt, 0, frag2Buf, 0, hdrTotalLen);
+                Buffer.BlockCopy(pkt, payloadOffset + splitPos, frag2Buf, hdrTotalLen, frag2SinglePayloadLen);
+                WriteUInt16BE(frag2Buf, 2, (ushort)frag2SingleTotalLen);
+                WriteUInt16BE(frag2Buf, 4, unchecked((ushort)(origIpId + 1)));
+                WriteUInt32BE(frag2Buf, ipHdrLen + 4, unchecked(origSeq + (uint)splitPos));
+                frag2Buf[10] = 0;
+                frag2Buf[11] = 0;
+                frag2Buf[ipHdrLen + 16] = 0;
+                frag2Buf[ipHdrLen + 17] = 0;
 
-            WINDIVERT_ADDRESS addr2Single = addr;
-            addr2Single.ClearChecksumFlags();
-            NativeWinDivert.WinDivertHelperCalcChecksums(frag2Buf, (uint)frag2SingleTotalLen, ref addr2Single, 0);
-            NativeWinDivert.WinDivertSend(handle, frag2Buf, (uint)frag2SingleTotalLen, out sentLen, ref addr2Single);
+                WINDIVERT_ADDRESS addr2Single = addr;
+                addr2Single.ClearChecksumFlags();
+                NativeWinDivert.WinDivertHelperCalcChecksums(frag2Buf, (uint)frag2SingleTotalLen, ref addr2Single, 0);
+                NativeWinDivert.WinDivertSend(handle, frag2Buf, (uint)frag2SingleTotalLen, out sentLen, ref addr2Single);
 
-            // Build Fragment 1 in place (first splitPos bytes, SeqNum = origSeq; clear FIN/PSH on leading slice)
-            WriteUInt16BE(pkt, 2, (ushort)frag1SingleTotalLen);
-            pkt[ipHdrLen + 13] = (byte)(pkt[ipHdrLen + 13] & ~0x09);
-            pkt[10] = 0;
-            pkt[11] = 0;
-            pkt[ipHdrLen + 16] = 0;
-            pkt[ipHdrLen + 17] = 0;
+                WriteUInt16BE(pkt, 2, (ushort)frag1SingleTotalLen);
+                pkt[ipHdrLen + 13] = (byte)(pkt[ipHdrLen + 13] & ~0x09);
+                pkt[10] = 0;
+                pkt[11] = 0;
+                pkt[ipHdrLen + 16] = 0;
+                pkt[ipHdrLen + 17] = 0;
 
-            WINDIVERT_ADDRESS addr1Single = addr;
-            addr1Single.ClearChecksumFlags();
-            NativeWinDivert.WinDivertHelperCalcChecksums(pkt, (uint)frag1SingleTotalLen, ref addr1Single, 0);
-            NativeWinDivert.WinDivertSend(handle, pkt, (uint)frag1SingleTotalLen, out sentLen, ref addr1Single);
+                WINDIVERT_ADDRESS addr1Single = addr;
+                addr1Single.ClearChecksumFlags();
+                NativeWinDivert.WinDivertHelperCalcChecksums(pkt, (uint)frag1SingleTotalLen, ref addr1Single, 0);
+                NativeWinDivert.WinDivertSend(handle, pkt, (uint)frag1SingleTotalLen, out sentLen, ref addr1Single);
+            }
+            else
+            {
+                // Forward: Fragment 1 FIRST, Fragment 2 SECOND
+                Buffer.BlockCopy(pkt, 0, frag2Buf, 0, hdrTotalLen);
+                Buffer.BlockCopy(pkt, payloadOffset, frag2Buf, hdrTotalLen, splitPos);
+                WriteUInt16BE(frag2Buf, 2, (ushort)frag1SingleTotalLen);
+                frag2Buf[ipHdrLen + 13] = (byte)(frag2Buf[ipHdrLen + 13] & ~0x09);
+                frag2Buf[10] = 0;
+                frag2Buf[11] = 0;
+                frag2Buf[ipHdrLen + 16] = 0;
+                frag2Buf[ipHdrLen + 17] = 0;
+
+                WINDIVERT_ADDRESS addr1Single = addr;
+                addr1Single.ClearChecksumFlags();
+                NativeWinDivert.WinDivertHelperCalcChecksums(frag2Buf, (uint)frag1SingleTotalLen, ref addr1Single, 0);
+                NativeWinDivert.WinDivertSend(handle, frag2Buf, (uint)frag1SingleTotalLen, out sentLen, ref addr1Single);
+
+                Buffer.BlockCopy(pkt, 0, frag2Buf, 0, hdrTotalLen);
+                Buffer.BlockCopy(pkt, payloadOffset + splitPos, frag2Buf, hdrTotalLen, frag2SinglePayloadLen);
+                WriteUInt16BE(frag2Buf, 2, (ushort)frag2SingleTotalLen);
+                WriteUInt16BE(frag2Buf, 4, unchecked((ushort)(origIpId + 1)));
+                WriteUInt32BE(frag2Buf, ipHdrLen + 4, unchecked(origSeq + (uint)splitPos));
+                frag2Buf[10] = 0;
+                frag2Buf[11] = 0;
+                frag2Buf[ipHdrLen + 16] = 0;
+                frag2Buf[ipHdrLen + 17] = 0;
+
+                WINDIVERT_ADDRESS addr2Single = addr;
+                addr2Single.ClearChecksumFlags();
+                NativeWinDivert.WinDivertHelperCalcChecksums(frag2Buf, (uint)frag2SingleTotalLen, ref addr2Single, 0);
+                NativeWinDivert.WinDivertSend(handle, frag2Buf, (uint)frag2SingleTotalLen, out sentLen, ref addr2Single);
+            }
 
             if (isTls)
             {
@@ -1626,21 +1963,24 @@ namespace RobloxDPITurbo
             if (!SuppressVerbosePacketLogs && OnLog != null)
             {
                 string targetLabel = string.IsNullOrEmpty(domain) ? "(SNI yok)" : domain;
+                string orderTag = reverseOrder ? "Ters Parça" : "Parça";
                 if (usedBadSeq)
                 {
                     RaiseLog(string.Format(
-                        "[{0}] {1} -> Ters Parça ({2}+{3}B) + BadSeq(TTL=128)",
+                        "[{0}] {1} -> {2} ({3}+{4}B) + BadSeq(TTL=128)",
                         isTls ? "TLS-SNI" : "HTTP",
                         targetLabel,
+                        orderTag,
                         splitPos,
                         frag2SinglePayloadLen));
                 }
                 else if (fakeTtlUsed > 0)
                 {
                     RaiseLog(string.Format(
-                        "[{0}] {1} -> Ters Parça ({2}+{3}B) + Sahte (TTL={4})",
+                        "[{0}] {1} -> {2} ({3}+{4}B) + Sahte (TTL={5})",
                         isTls ? "TLS-SNI" : "HTTP",
                         targetLabel,
+                        orderTag,
                         splitPos,
                         frag2SinglePayloadLen,
                         fakeTtlUsed));
@@ -1648,9 +1988,10 @@ namespace RobloxDPITurbo
                 else
                 {
                     RaiseLog(string.Format(
-                        "[{0}] {1} -> Ters Parça ({2}+{3}B)",
+                        "[{0}] {1} -> {2} ({3}+{4}B)",
                         isTls ? "TLS-SNI" : "HTTP",
                         targetLabel,
+                        orderTag,
                         splitPos,
                         frag2SinglePayloadLen));
                 }
@@ -1666,6 +2007,7 @@ namespace RobloxDPITurbo
             bool isTls,
             byte fakeTtl,
             bool useBadSeq,
+            bool wrongChecksum,
             ref WINDIVERT_ADDRESS origAddr)
         {
             byte[] payload;
@@ -1713,6 +2055,12 @@ namespace RobloxDPITurbo
             fakeAddr.IsImpostor = true;
             fakeAddr.ClearChecksumFlags();
             NativeWinDivert.WinDivertHelperCalcChecksums(fakeBuf, (uint)totalLen, ref fakeAddr, 0);
+            if (wrongChecksum)
+            {
+                // Corrupt TCP checksum (keeping IP checksum valid so ISP DPI inspects it while server drops it)
+                fakeBuf[ipHdrLen + 16] ^= 0xFF;
+                fakeBuf[ipHdrLen + 17] ^= 0xFF;
+            }
 
             uint sentLen;
             if (NativeWinDivert.WinDivertSend(handle, fakeBuf, (uint)totalLen, out sentLen, ref fakeAddr))
