@@ -85,5 +85,5 @@ Kendi derlediğin `RobloxDPITurbo.exe`'yi çalıştırmak için resmi açık kay
 ---
 
 <div align="center">
-  <sub>Açık kaynak olarak geliştirilmektedir. Üçüncü parti bileşen lisansları <a href="licenses"><code>licenses/</code></a> klasöründedir (WinDivert · GoodbyeDPI · getline · uthash).</sub>
+  <sub><a href="LICENSE">GPL-3.0</a> lisansı ile açık kaynak olarak geliştirilmektedir. Üçüncü parti bileşen lisansları <a href="licenses"><code>licenses/</code></a> klasöründedir (WinDivert · GoodbyeDPI · getline · uthash).</sub>
 </div>

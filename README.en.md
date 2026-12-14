@@ -85,5 +85,5 @@ To run your self-compiled `RobloxDPITurbo.exe`, place `x64\WinDivert.dll` and `x
 ---
 
 <div align="center">
-  <sub>Open-source project. Third-party component licenses are in <a href="licenses"><code>licenses/</code></a> (WinDivert · GoodbyeDPI · getline · uthash).</sub>
+  <sub>Licensed under <a href="LICENSE">GPL-3.0</a>. Third-party component licenses are in <a href="licenses"><code>licenses/</code></a> (WinDivert · GoodbyeDPI · getline · uthash).</sub>
 </div>
