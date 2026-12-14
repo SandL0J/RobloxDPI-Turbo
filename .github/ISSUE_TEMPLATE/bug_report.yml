@@ -1,0 +1,53 @@
+name: 🐛 Hata Bildirimi
+description: VeloDPI kullanımında karşılaştığınız bir sorunu veya bağlantı hatasını bildirin.
+title: "[Hata]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Hata bildirdiğiniz için teşekkürler! Aşağıdaki bilgileri eksiksiz doldurmanız sorunu hızla çözmemize yardımcı olur.
+  - type: input
+    id: version
+    attributes:
+      label: VeloDPI Sürümü
+      description: Pencere başlığında yazan sürüm numarası.
+      placeholder: "v1.5.5"
+    validations:
+      required: true
+  - type: dropdown
+    id: isp
+    attributes:
+      label: İnternet Servis Sağlayıcısı (ISS)
+      options:
+        - Superonline Fiber
+        - Türk Telekom
+        - TurkNet
+        - Kablonet (Türksat)
+        - Vodafone
+        - Diğer
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: İşletim Sistemi
+      options:
+        - Windows 11 (x64)
+        - Windows 10 (x64)
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: Sorunun Açıklaması
+      description: Ne olmasını bekliyordunuz ve ne oldu?
+      placeholder: "Örn: En Hafif Ayar sihirbazını çalıştırdığımda..."
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Destek Raporu / Günlük Çıktısı (İsteğe Bağlı)
+      description: "4. Otomatik Kurulum ve Test → Destek Raporu Kaydet çıktısını buraya yapıştırabilirsiniz."
+      render: text

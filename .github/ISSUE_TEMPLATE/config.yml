@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 🌐 VeloDPI Web Sayfası
+    url: https://sandl0j.github.io/RobloxDPI-Turbo/
+    about: Özellikler, kurulum adımları ve sık sorulan sorular için web sayfasını ziyaret edin.
+  - name: 📦 Son Sürümler (Releases)
+    url: https://github.com/SandL0J/RobloxDPI-Turbo/releases/latest
+    about: En güncel VeloDPI sürümünü ve sürüm notlarını buradan inceleyin.

@@ -1,0 +1,103 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="640" viewBox="0 0 1280 640" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1280" y2="640" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#060A10"/>
+      <stop offset="50%" stop-color="#0A121F"/>
+      <stop offset="100%" stop-color="#061217"/>
+    </linearGradient>
+    <radialGradient id="glow1" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(290 300) rotate(14) scale(520 340)">
+      <stop offset="0%" stop-color="#10B981" stop-opacity="0.28"/>
+      <stop offset="58%" stop-color="#10B981" stop-opacity="0.06"/>
+      <stop offset="100%" stop-color="#10B981" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glow2" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(1060 140) rotate(-18) scale(460 300)">
+      <stop offset="0%" stop-color="#3B82F6" stop-opacity="0.22"/>
+      <stop offset="65%" stop-color="#3B82F6" stop-opacity="0.05"/>
+      <stop offset="100%" stop-color="#3B82F6" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="frameBorder" x1="40" y1="40" x2="1240" y2="600" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#10B981" stop-opacity="0.55"/>
+      <stop offset="50%" stop-color="#34D399" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#3B82F6" stop-opacity="0.5"/>
+    </linearGradient>
+    <linearGradient id="logoOuter" x1="12" y1="8" x2="84" y2="88" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#34D399"/>
+      <stop offset="100%" stop-color="#059669"/>
+    </linearGradient>
+    <linearGradient id="logoInner" x1="20" y1="16" x2="76" y2="80" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#101E30"/>
+      <stop offset="100%" stop-color="#070C14"/>
+    </linearGradient>
+    <linearGradient id="boltGrad" x1="34" y1="24" x2="64" y2="72" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#A7F3D0"/>
+      <stop offset="100%" stop-color="#10B981"/>
+    </linearGradient>
+    <linearGradient id="titleGrad" x1="0" y1="0" x2="480" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="65%" stop-color="#E6FFF5"/>
+      <stop offset="100%" stop-color="#6EE7B7"/>
+    </linearGradient>
+    <pattern id="grid" x="0" y="0" width="32" height="32" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1.2" fill="#FFFFFF" fill-opacity="0.065"/>
+    </pattern>
+  </defs>
+
+  <!-- Canvas -->
+  <rect width="1280" height="640" fill="url(#bg)"/>
+  <rect width="1280" height="640" fill="url(#grid)"/>
+  <rect width="1280" height="640" fill="url(#glow1)"/>
+  <rect width="1280" height="640" fill="url(#glow2)"/>
+
+  <!-- Inner glass frame with safe social margins -->
+  <rect x="44" y="44" width="1192" height="552" rx="30" fill="#0B1320" fill-opacity="0.48" stroke="url(#frameBorder)" stroke-width="1.8"/>
+
+  <!-- Decorative fiber optic streams -->
+  <g opacity="0.26" fill="none">
+    <path d="M740 520 C860 410, 960 430, 1080 310 S1190 265, 1236 210" stroke="#34D399" stroke-width="2"/>
+    <path d="M775 560 C900 450, 995 470, 1115 355 S1205 315, 1236 270" stroke="#60A5FA" stroke-width="1.6"/>
+    <circle cx="955" cy="402" r="5" fill="#34D399"/>
+    <circle cx="1080" cy="310" r="6" fill="#6EE7B7"/>
+    <circle cx="1115" cy="355" r="5" fill="#60A5FA"/>
+  </g>
+
+  <!-- Top pill -->
+  <g transform="translate(104, 104)">
+    <rect width="356" height="36" rx="18" fill="#10B981" fill-opacity="0.14" stroke="#10B981" stroke-opacity="0.45"/>
+    <circle cx="20" cy="18" r="5" fill="#34D399"/>
+    <text x="36" y="23.5" fill="#A7F3D0" font-family="'Segoe UI', Arial, sans-serif" font-size="14" font-weight="700" letter-spacing="0.6">WINDOWS 10 / 11 (x64)  ·  OPEN SOURCE</text>
+  </g>
+
+  <!-- Emblem + Brand -->
+  <g transform="translate(104, 178) scale(1.65)">
+    <rect x="6" y="6" width="84" height="84" rx="22" fill="url(#logoInner)" stroke="url(#logoOuter)" stroke-width="2.5"/>
+    <path d="M48 18L72 28.5V46.5C72 61.8 61.6 74.6 48 79C34.4 74.6 24 61.8 24 46.5V28.5L48 18Z" fill="#10B981" fill-opacity="0.13" stroke="url(#logoOuter)" stroke-width="2.2" stroke-linejoin="round"/>
+    <path d="M51.5 29L36.5 50.5H47.5L44.5 67L59.5 45.5H48.5L51.5 29Z" fill="url(#boltGrad)"/>
+  </g>
+
+  <text x="292" y="258" fill="url(#titleGrad)" font-family="'Segoe UI', Arial, sans-serif" font-size="82" font-weight="800" letter-spacing="-2">VeloDPI</text>
+  <text x="296" y="308" fill="#CBD5E1" font-family="'Segoe UI', Arial, sans-serif" font-size="24" font-weight="500">Roblox &amp; Discord için ücretsiz, VPN'siz Windows DPI aracı</text>
+  <text x="296" y="344" fill="#94A3B8" font-family="'Segoe UI', Arial, sans-serif" font-size="18.5" font-weight="400">Free, open-source Windows DPI tool for Roblox &amp; Discord — no VPN, no speed loss</text>
+
+  <!-- Feature cards row -->
+  <g transform="translate(104, 412)" font-family="'Segoe UI', Arial, sans-serif">
+    <rect x="0" y="0" width="250" height="118" rx="18" fill="#0A1422" stroke="#10B981" stroke-opacity="0.35"/>
+    <text x="22" y="38" fill="#34D399" font-size="26" font-weight="800">%0</text>
+    <text x="22" y="68" fill="#F8FAFC" font-size="16" font-weight="700">Hız Etkisi</text>
+    <text x="22" y="94" fill="#94A3B8" font-size="13">6 kademeli en hafif sihirbaz</text>
+
+    <rect x="272" y="0" width="250" height="118" rx="18" fill="#0A1422" stroke="#3B82F6" stroke-opacity="0.38"/>
+    <text x="294" y="38" fill="#60A5FA" font-size="26" font-weight="800">5× DoH</text>
+    <text x="294" y="68" fill="#F8FAFC" font-size="16" font-weight="700">Yedekli Şifreli DNS</text>
+    <text x="294" y="94" fill="#94A3B8" font-size="13">Cloudflare · AdGuard · Google</text>
+
+    <rect x="544" y="0" width="250" height="118" rx="18" fill="#0A1422" stroke="#10B981" stroke-opacity="0.35"/>
+    <text x="566" y="38" fill="#34D399" font-size="26" font-weight="800">ISS + EU</text>
+    <text x="566" y="68" fill="#F8FAFC" font-size="16" font-weight="700">Hazır Profil &amp; Bölge</text>
+    <text x="566" y="94" fill="#94A3B8" font-size="13">Tek tık ISS ayarı &amp; AB kilidi</text>
+
+    <rect x="816" y="0" width="256" height="118" rx="18" fill="#0A1422" stroke="#3B82F6" stroke-opacity="0.38"/>
+    <text x="838" y="38" fill="#60A5FA" font-size="26" font-weight="800">TR / EN</text>
+    <text x="838" y="68" fill="#F8FAFC" font-size="16" font-weight="700">Banka &amp; Anti-Cheat</text>
+    <text x="838" y="94" fill="#94A3B8" font-size="13">Otomatik güvenli muafiyet</text>
+  </g>
+</svg>

@@ -1,0 +1,24 @@
+name: ✨ Özellik İsteği
+description: VeloDPI için yeni bir özellik, ISS profili veya arayüz iyileştirmesi önerin.
+title: "[Öneri]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Fikirlerinizle VeloDPI'yı geliştirmemize yardımcı olduğunuz için teşekkürler!
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Önerilen Özellik
+      description: Eklenmesini istediğiniz özelliği veya iyileştirmeyi kısaca açıklayın.
+      placeholder: "Örn: Yeni bir ISS profili veya sistem tepsisi kısayolu..."
+    validations:
+      required: true
+  - type: textarea
+    id: benefit
+    attributes:
+      label: Neden Faydalı Olur?
+      description: Bu özellik hangi sorunu çözüyor veya kullanıcı deneyimini nasıl iyileştiriyor?
+    validations:
+      required: false
