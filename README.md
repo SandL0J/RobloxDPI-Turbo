@@ -10,12 +10,12 @@
 
 <br>
 
-<a href="https://github.com/SandL0J/RobloxDPI-Turbo/releases/latest/download/RobloxDPI-Turbo-v1.5.0-win64.zip">
-  <img src="docs/assets/download.svg" alt="VeloDPI v1.5.0 İndir" height="54">
+<a href="https://github.com/SandL0J/RobloxDPI-Turbo/releases/latest/download/RobloxDPI-Turbo-v1.5.5-win64.zip">
+  <img src="docs/assets/download.svg" alt="VeloDPI v1.5.5 İndir" height="54">
 </a>
 
 <p>
-  <a href="https://github.com/SandL0J/RobloxDPI-Turbo/releases/tag/v1.5.0">Sürüm Notları (v1.5.0)</a>
+  <a href="https://github.com/SandL0J/RobloxDPI-Turbo/releases/tag/v1.5.5">Sürüm Notları (v1.5.5)</a>
   &nbsp;·&nbsp;
   <a href="#kurulum">Kurulum</a>
   &nbsp;·&nbsp;
@@ -26,7 +26,7 @@
   <a href="https://sandl0j.github.io/RobloxDPI-Turbo/">Web Sayfası</a>
 </p>
 
-<img src="docs/assets/hero.png" alt="VeloDPI v1.5.0 Arayüzü" width="920">
+<img src="docs/assets/hero.png" alt="VeloDPI v1.5.5 Arayüzü" width="920">
 
 </div>
 
@@ -36,7 +36,7 @@
 
 Harici `goodbyedpi.exe`, `.cmd` veya `.ps1` dosyalarıyla uğraşmanıza gerek yoktur; her şey tek uygulamada çalışır.
 
-1. **[RobloxDPI-Turbo-v1.5.0-win64.zip](https://github.com/SandL0J/RobloxDPI-Turbo/releases/latest/download/RobloxDPI-Turbo-v1.5.0-win64.zip)** arşivini indirip yeni bir klasöre çıkarın.
+1. **[RobloxDPI-Turbo-v1.5.5-win64.zip](https://github.com/SandL0J/RobloxDPI-Turbo/releases/latest/download/RobloxDPI-Turbo-v1.5.5-win64.zip)** arşivini indirip yeni bir klasöre çıkarın.
 2. **`RobloxDPITurbo.exe`** dosyasına çift tıklayın ve açılan yönetici iznini onaylayın.
 3. Üst çubuktaki **`En Hafif Ayar`** düğmesine basın — sihirbaz hattınızda çalışan en hafif ayarı bulup kaydeder ve motoru başlatır.
 
@@ -80,6 +80,8 @@ Harici `goodbyedpi.exe`, `.cmd` veya `.ps1` dosyalarıyla uğraşmanıza gerek y
   </tr>
 </table>
 
+> **v1.5.5 Yenilikleri:** Tek Tık Güncelleyici (uygulama içi otomatik güncelleme), ISS Hızlı Ayar (Superonline, Türk Telekom, TurkNet, Kablonet), Avrupa Dışı Roblox Bölge Engelleyici ve TR/EN Dil Desteği.
+
 ---
 
 ## Arayüz
@@ -114,13 +116,13 @@ Windows 10/11 ile yerleşik gelen `.NET Framework 4.x x64` (`csc.exe`) ile haric
 C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe ^
   /target:winexe /platform:x64 /optimize+ /unsafe /utf8output ^
   /win32manifest:src\app.manifest /win32icon:src\app.ico ^
-  /r:System.dll /r:System.Core.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll /r:System.ServiceProcess.dll ^
+  /r:System.dll /r:System.Core.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll /r:System.ServiceProcess.dll /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll ^
   /out:RobloxDPITurbo.exe ^
-  src\Program.cs src\AppIcon.cs src\NativeWinDivert.cs src\DpiEngine.cs src\NetworkTools.cs src\MainForm.cs
+  src\Program.cs src\AppIcon.cs src\AutoUpdater.cs src\IspPresets.cs src\Localization.cs src\RegionBlocker.cs src\NativeWinDivert.cs src\DpiEngine.cs src\NetworkTools.cs src\MainForm.cs
 ```
 
-- **Dosya:** `RobloxDPITurbo.exe` (`306.688` bayt)
-- **SHA-256:** `0DBCDF6A79A18FE0F8FA81052F7AB75D0781F99F6071AEA8AFD8EA3768DF2419`
+- **Dosya:** `RobloxDPITurbo.exe` (`425.984` bayt)
+- **SHA-256:** `027F045842C830F08A6F1D715569AD68BC4ADF0C1A973FD71D854A1514F2EB93`
 
 </details>
 

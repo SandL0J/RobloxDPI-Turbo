@@ -140,7 +140,7 @@ namespace RobloxDPITurbo
 
     public static class NetworkTools
     {
-        public const string CurrentVersion = "1.5.0";
+        public const string CurrentVersion = "1.5.5";
         public const string BrandName = "VeloDPI";
 
         [System.Runtime.InteropServices.DllImport("dnsapi.dll", EntryPoint = "DnsFlushResolverCache")]
@@ -426,6 +426,31 @@ namespace RobloxDPITurbo
             return s;
         }
 
+        private static string GetLocalizedRegionTargetName(string defaultTrName)
+        {
+            if (string.Equals(defaultTrName, "İstanbul Roblox CDN", StringComparison.Ordinal))
+            {
+                return L.T("nt.region.istanbul_cdn", defaultTrName);
+            }
+            if (string.Equals(defaultTrName, "Avrupa Merkez (Frankfurt)", StringComparison.Ordinal))
+            {
+                return L.T("nt.region.frankfurt", defaultTrName);
+            }
+            if (string.Equals(defaultTrName, "Avrupa Batı (Amsterdam)", StringComparison.Ordinal))
+            {
+                return L.T("nt.region.amsterdam", defaultTrName);
+            }
+            if (string.Equals(defaultTrName, "Avrupa Kuzey (Londra)", StringComparison.Ordinal))
+            {
+                return L.T("nt.region.london", defaultTrName);
+            }
+            if (string.Equals(defaultTrName, "Discord Gateway", StringComparison.Ordinal))
+            {
+                return L.T("nt.region.discord", defaultTrName);
+            }
+            return defaultTrName;
+        }
+
         public static DnsBenchmarkRow MeasureHostViaDns(
             string providerName,
             string dnsIp,
@@ -442,7 +467,7 @@ namespace RobloxDPITurbo
             row.DnsMs = null;
             row.PingMs = null;
             row.JitterMs = null;
-            row.StatusText = "Hata";
+            row.StatusText = L.T("nt.status.error", "Hata");
 
             if (string.IsNullOrEmpty(dnsIp) || string.IsNullOrEmpty(domain))
             {
@@ -463,7 +488,7 @@ namespace RobloxDPITurbo
             string dnsError;
             if (!QueryDnsARecord(dnsAddress, dnsPort, domain.Trim(), dnsTimeoutMs, out resolvedIp, out dnsMs, out dnsError))
             {
-                row.StatusText = string.IsNullOrEmpty(dnsError) ? "DNS Başarısız" : dnsError;
+                row.StatusText = string.IsNullOrEmpty(dnsError) ? L.T("nt.status.dns_failed", "DNS Başarısız") : dnsError;
                 return row;
             }
 
@@ -472,7 +497,7 @@ namespace RobloxDPITurbo
                 row.ResolvedIp = resolvedIp;
                 row.DnsMs = dnsMs;
                 row.Success = false;
-                row.StatusText = "DNS Zehirli / Geçersiz IP";
+                row.StatusText = L.T("nt.status.dns_poisoned", "DNS Zehirli / Geçersiz IP");
                 return row;
             }
 
@@ -488,7 +513,7 @@ namespace RobloxDPITurbo
             {
                 row.PingMs = avgPingMs;
                 row.JitterMs = jitterMs;
-                row.StatusText = "Başarılı";
+                row.StatusText = L.T("nt.status.ok", "Başarılı");
             }
             else if (!string.IsNullOrEmpty(pingError))
             {
@@ -575,13 +600,13 @@ namespace RobloxDPITurbo
                 tasks[slot] = Task.Factory.StartNew(delegate
                 {
                     RegionPingRow row = new RegionPingRow();
-                    row.RegionName = target.RegionName;
+                    row.RegionName = GetLocalizedRegionTargetName(target.RegionName);
                     row.TargetHost = target.TargetHost;
                     row.ResolvedIp = "-";
                     row.PingMs = null;
                     row.JitterMs = null;
                     row.Success = false;
-                    row.StatusText = "Hata";
+                    row.StatusText = L.T("nt.status.error", "Hata");
 
                     string targetIp = null;
                     IPAddress directIp;
@@ -597,7 +622,7 @@ namespace RobloxDPITurbo
                         string dnsErr;
                         if (!QueryDnsARecord(dnsAddr, dnsPort, target.TargetHost, 1000, out resolvedIp, out dnsMs, out dnsErr))
                         {
-                            row.StatusText = string.IsNullOrEmpty(dnsErr) ? "DNS Başarısız" : dnsErr;
+                            row.StatusText = string.IsNullOrEmpty(dnsErr) ? L.T("nt.status.dns_failed", "DNS Başarısız") : dnsErr;
                             rows[slot] = row;
                             return;
                         }
@@ -614,7 +639,7 @@ namespace RobloxDPITurbo
                         row.PingMs = avgPingMs;
                         row.JitterMs = jitterMs;
                         row.Success = true;
-                        row.StatusText = "Başarılı";
+                        row.StatusText = L.T("nt.status.ok", "Başarılı");
                     }
                     else
                     {
@@ -773,7 +798,8 @@ namespace RobloxDPITurbo
 
                 if (best.PingMs.HasValue)
                 {
-                    result.Summary = string.Format(
+                    result.Summary = L.FWithFallback(
+                        "nt.autotune.best_ping_fmt",
                         "En iyi DNS: {0} ({1}) — Ping: {2} ms, Jitter: {3} ms, DNS: {4} ms",
                         best.ProviderName,
                         best.DnsIp,
@@ -783,7 +809,8 @@ namespace RobloxDPITurbo
                 }
                 else
                 {
-                    result.Summary = string.Format(
+                    result.Summary = L.FWithFallback(
+                        "nt.autotune.best_dns_fmt",
                         "En iyi DNS: {0} ({1}) — DNS: {2} ms (ICMP ping yanıtı yok)",
                         best.ProviderName,
                         best.DnsIp,
@@ -799,7 +826,7 @@ namespace RobloxDPITurbo
                 result.BestDnsEndpoint = null;
                 result.BestPingMs = null;
                 result.BestJitterMs = null;
-                result.Summary = "Hiçbir DNS sunucusundan yanıt alınamadı. Ağ bağlantınızı kontrol edin.";
+                result.Summary = L.T("nt.autotune.none", "Hiçbir DNS sunucusundan yanıt alınamadı. Ağ bağlantınızı kontrol edin.");
                 SafeLog(logger, "[Oto-Optimize] " + result.Summary);
             }
 
@@ -866,17 +893,17 @@ namespace RobloxDPITurbo
             {
                 if (statusCode == 404)
                 {
-                    result.ErrorMessage = "Henüz yayınlanmış sürüm bulunamadı (Sürümünüz güncel).";
+                    result.ErrorMessage = L.T("nt.update.no_release", "Henüz yayınlanmış sürüm bulunamadı (Sürümünüz güncel).");
                 }
                 else if (statusCode == 403)
                 {
-                    result.ErrorMessage = "GitHub API istek sınırına ulaşıldı. Daha sonra tekrar deneyin.";
+                    result.ErrorMessage = L.T("nt.update.rate_limit", "GitHub API istek sınırına ulaşıldı. Daha sonra tekrar deneyin.");
                 }
                 else
                 {
                     result.ErrorMessage = !string.IsNullOrEmpty(httpErr)
                         ? SanitizePathText(httpErr)
-                        : "GitHub sürüm kontrolü başarısız.";
+                        : L.T("nt.update.failed", "GitHub sürüm kontrolü başarısız.");
                 }
                 return result;
             }
@@ -884,7 +911,7 @@ namespace RobloxDPITurbo
             Match tagMatch = Regex.Match(body, "\"tag_name\"\\s*:\\s*\"([^\"]+)\"", RegexOptions.IgnoreCase);
             if (!tagMatch.Success)
             {
-                result.ErrorMessage = "GitHub sürüm etiketi okunamadı.";
+                result.ErrorMessage = L.T("nt.update.tag_parse_err", "GitHub sürüm etiketi okunamadı.");
                 return result;
             }
 
@@ -956,8 +983,8 @@ namespace RobloxDPITurbo
                 new ProgressiveTierEntry(
                     1,
                     DpiMode.FilteredRobloxDiscord,
-                    "Kademe 1: Seçili Siteler (Liste Modu)",
-                    "%0 Hız Etkisi (En Hafif)",
+                    L.T("nt.tier1.name", "Kademe 1: Seçili Siteler (Liste Modu)"),
+                    L.T("nt.tier1.impact", "%0 Hız Etkisi (En Hafif)"),
                     lightTierDns,
                     false,
                     null,
@@ -965,8 +992,8 @@ namespace RobloxDPITurbo
                 new ProgressiveTierEntry(
                     2,
                     DpiMode.PureFragmentation,
-                    "Kademe 2: Hafif & Hızlı (%0 Kayıp)",
-                    "%0 Hız Etkisi (Çok Hafif)",
+                    L.T("nt.tier2.name", "Kademe 2: Hafif & Hızlı (%0 Kayıp)"),
+                    L.T("nt.tier2.impact", "%0 Hız Etkisi (Çok Hafif)"),
                     lightTierDns,
                     false,
                     null,
@@ -974,8 +1001,8 @@ namespace RobloxDPITurbo
                 new ProgressiveTierEntry(
                     3,
                     DpiMode.ZeroStutterAutoTtl,
-                    "Kademe 3: Akıllı Dengeli (Önerilen)",
-                    "Sıfır Takılma (Dengeli)",
+                    L.T("nt.tier3.name", "Kademe 3: Akıllı Dengeli (Önerilen)"),
+                    L.T("nt.tier3.impact", "Sıfır Takılma (Dengeli)"),
                     lightTierDns,
                     false,
                     null,
@@ -983,8 +1010,8 @@ namespace RobloxDPITurbo
                 new ProgressiveTierEntry(
                     4,
                     DpiMode.ZeroStutterAutoTtl,
-                    "Kademe 4: Akıllı Dengeli + Alternatif DNS (5353)",
-                    "Dengeli (Port 5353)",
+                    L.T("nt.tier4.name", "Kademe 4: Akıllı Dengeli + Alternatif DNS (5353)"),
+                    L.T("nt.tier4.impact", "Dengeli (Port 5353)"),
                     "208.67.222.222:5353",
                     false,
                     null,
@@ -992,8 +1019,8 @@ namespace RobloxDPITurbo
                 new ProgressiveTierEntry(
                     5,
                     DpiMode.SuperonlineBadSeq,
-                    "Kademe 5: Tam Güç (Katı ISS + 5353 DNS)",
-                    "Tam Güç (Katı ISS)",
+                    L.T("nt.tier5.name", "Kademe 5: Tam Güç (Katı ISS + 5353 DNS)"),
+                    L.T("nt.tier5.impact", "Tam Güç (Katı ISS)"),
                     "94.140.14.140:5353",
                     false,
                     null,
@@ -1001,8 +1028,8 @@ namespace RobloxDPITurbo
                 new ProgressiveTierEntry(
                     6,
                     DpiMode.SuperonlineBadSeq,
-                    "Kademe 6: Maksimum Kalkan (Tam Güç + Şifreli DoH)",
-                    "Maksimum Kalkan (DoH)",
+                    L.T("nt.tier6.name", "Kademe 6: Maksimum Kalkan (Tam Güç + Şifreli DoH)"),
+                    L.T("nt.tier6.impact", "Maksimum Kalkan (DoH)"),
                     "1.1.1.1",
                     true,
                     "https://1.1.1.1/dns-query",
@@ -1062,7 +1089,7 @@ namespace RobloxDPITurbo
                     row.AvgHandshakeMs = 0;
                     row.Success = false;
                     row.SelectedAsWinner = false;
-                    row.Summary = "Test edilemedi";
+                    row.Summary = L.T("nt.wizard.not_tested", "Test edilemedi");
 
                     SafeLog(logger, string.Format(
                         "[Sihirbaz] Test ediliyor ({0}/{1}): {2} [{3} | DNS: {4}]...",
@@ -1128,7 +1155,7 @@ namespace RobloxDPITurbo
                             row.TotalCount = totalCount;
                             row.AvgHandshakeMs = avgMs;
                             row.Success = totalCount > 0 && passedCount == totalCount;
-                            row.Summary = string.Format("{0}/{1} hedef ({2} ms) — {3}", passedCount, totalCount, avgMs, probeDetails);
+                            row.Summary = L.FWithFallback("nt.wizard.row_summary_fmt", "{0}/{1} hedef ({2} ms) — {3}", passedCount, totalCount, avgMs, probeDetails);
 
                             SafeLog(logger, string.Format("[Sihirbaz] {0} -> {1}", tier.ProfileName, row.Summary));
                         }
@@ -1200,7 +1227,7 @@ namespace RobloxDPITurbo
                     finalResult.Rows[r].SelectedAsWinner = false;
                 }
                 finalResult.Details = finalResult.Rows.Count > 0
-                    ? string.Format("Tarama kullanıcı tarafından durduruldu ({0}/{1} kademe test edildi).", finalResult.Rows.Count, tiers.Length)
+                    ? L.FWithFallback("nt.wizard.cancelled_count_fmt", "Tarama kullanıcı tarafından durduruldu ({0}/{1} kademe test edildi).", finalResult.Rows.Count, tiers.Length)
                     : "Tarama kullanıcı tarafından durduruldu.";
             }
             else if (bestRow != null)
@@ -1221,7 +1248,8 @@ namespace RobloxDPITurbo
                 finalResult.RecommendedDohEndpointUrl = bestRow.DohEndpointUrl;
                 finalResult.RecommendedBlockQuicInitial = bestRow.BlockQuicInitial;
                 finalResult.Details = bestRow.Success
-                    ? string.Format(
+                    ? L.FWithFallback(
+                        "nt.wizard.recommended_fmt",
                         "Önerilen: {0} | {1} | DNS: {2} ({3}/{4} hedef, ort. {5} ms)",
                         bestRow.ProfileName,
                         bestRow.SpeedImpact,
@@ -1229,7 +1257,8 @@ namespace RobloxDPITurbo
                         bestRow.PassedCount,
                         bestRow.TotalCount,
                         bestRow.AvgHandshakeMs)
-                    : string.Format(
+                    : L.FWithFallback(
+                        "nt.wizard.partial_fmt",
                         "Kısmi erişim ({0}/{1} hedef) — En iyi sonuç: {2} | DNS: {3}. Antivirüs/ağ kısıtlaması olabilir.",
                         bestRow.PassedCount,
                         bestRow.TotalCount,
@@ -1240,7 +1269,7 @@ namespace RobloxDPITurbo
             {
                 finalResult.Success = false;
                 string firstReason = finalResult.Rows.Count > 0 ? finalResult.Rows[0].Summary : "Hiçbir kademe hedefe ulaşamadı.";
-                finalResult.Details = string.Format("Çalışan bir bypass kademesi bulunamadı ({0}).", firstReason);
+                finalResult.Details = L.FWithFallback("nt.wizard.none_fmt", "Çalışan bir bypass kademesi bulunamadı ({0}).", firstReason);
             }
 
             SafeLog(logger, "[Sihirbaz] " + finalResult.Details);
@@ -1344,7 +1373,8 @@ namespace RobloxDPITurbo
                 });
 
                 DateTime utcNow = DateTime.UtcNow;
-                Match selectedMatch = null;
+                string foundIpStr = null;
+                string foundPortStr = null;
                 bool sawDisconnectedSession = false;
                 int inspected = 0;
 
@@ -1361,31 +1391,23 @@ namespace RobloxDPITurbo
                     }
                     inspected++;
 
-                    string tailText = ReadFileTailUtf8(candidate.FullName, 65536);
-                    if (string.IsNullOrEmpty(tailText))
+                    string candidateIp;
+                    string candidatePort;
+                    bool fileSawDisconnect;
+                    if (TryFindLatestRobloxConnectInLog(candidate.FullName, out candidateIp, out candidatePort, out fileSawDisconnect))
                     {
-                        continue;
+                        foundIpStr = candidateIp;
+                        foundPortStr = candidatePort;
+                        break;
                     }
 
-                    MatchCollection matches = RobloxConnectRegex.Matches(tailText);
-                    if (matches.Count == 0)
-                    {
-                        continue;
-                    }
-
-                    Match lastInFile = matches[matches.Count - 1];
-                    int afterIdx = lastInFile.Index + lastInFile.Length;
-                    if (afterIdx < tailText.Length && RobloxDisconnectRegex.IsMatch(tailText.Substring(afterIdx)))
+                    if (fileSawDisconnect)
                     {
                         sawDisconnectedSession = true;
-                        continue;
                     }
-
-                    selectedMatch = lastInFile;
-                    break;
                 }
 
-                if (selectedMatch == null)
+                if (string.IsNullOrEmpty(foundIpStr) || string.IsNullOrEmpty(foundPortStr))
                 {
                     info.StatusText = sawDisconnectedSession
                         ? "Oyun sunucusu bağlantısı sonlandı (lobide bekleniyor)."
@@ -1393,8 +1415,8 @@ namespace RobloxDPITurbo
                     return info;
                 }
 
-                string ipStr = selectedMatch.Groups[1].Value;
-                string portStr = selectedMatch.Groups[2].Value;
+                string ipStr = foundIpStr;
+                string portStr = foundPortStr;
 
                 IPAddress parsedIp;
                 int parsedPort;
@@ -1436,7 +1458,8 @@ namespace RobloxDPITurbo
                                 (!isEuropean && info.PingMs.HasValue && info.PingMs.Value >= 95);
                 info.IsHighPingWarning = highPing;
                 info.PingAdvice = highPing
-                    ? string.Format(
+                    ? L.FWithFallback(
+                        "nt.roblox.high_ping_advice_fmt",
                         "Uzak veya yüksek pingli sunucu ({0} • {1} ms). Daha düşük ping için farklı bir sunucuya bağlanmayı deneyebilirsiniz.",
                         region,
                         info.PingMs.Value)
@@ -1951,7 +1974,7 @@ namespace RobloxDPITurbo
             }
             catch (UnauthorizedAccessException)
             {
-                message = "Sistem kayıt defterine (HKLM) yazma izni reddedildi. Lütfen uygulamayı Yönetici olarak çalıştırın.";
+                message = L.T("nt.tweaks.admin_denied", "Sistem kayıt defterine (HKLM) yazma izni reddedildi. Lütfen uygulamayı Yönetici olarak çalıştırın.");
                 return false;
             }
             catch (SecurityException)
@@ -1968,6 +1991,7 @@ namespace RobloxDPITurbo
 
         public static bool FlushDnsCacheFast()
         {
+            int prevTimeout = ServicePointManager.DnsRefreshTimeout;
             try
             {
                 ServicePointManager.DnsRefreshTimeout = 0;
@@ -1977,6 +2001,16 @@ namespace RobloxDPITurbo
             catch
             {
                 return false;
+            }
+            finally
+            {
+                try
+                {
+                    ServicePointManager.DnsRefreshTimeout = prevTimeout;
+                }
+                catch
+                {
+                }
             }
         }
 
@@ -2079,20 +2113,10 @@ namespace RobloxDPITurbo
                             if (useDohProxy)
                             {
                                 // Resolve via OS resolver -> intercepted by WinDivert DoH proxy, warming both _dohCache and dnscache without plaintext UDP 53 leaks
-                                try
+                                IPAddress[] addrs = ResolveHostAddressesWithTimeout(domain, 1400);
+                                if (addrs != null && addrs.Length > 0)
                                 {
-                                    IAsyncResult ar = Dns.BeginGetHostAddresses(domain, null, null);
-                                    if (ar.AsyncWaitHandle.WaitOne(1400))
-                                    {
-                                        IPAddress[] addrs = Dns.EndGetHostAddresses(ar);
-                                        if (addrs != null && addrs.Length > 0)
-                                        {
-                                            Interlocked.Increment(ref warmed);
-                                        }
-                                    }
-                                }
-                                catch
-                                {
+                                    Interlocked.Increment(ref warmed);
                                 }
                             }
                             else
@@ -2106,17 +2130,7 @@ namespace RobloxDPITurbo
                                 }
 
                                 // Also touch system resolver briefly so OS dnscache stores the redirected entry
-                                try
-                                {
-                                    IAsyncResult ar = Dns.BeginGetHostAddresses(domain, null, null);
-                                    if (ar.AsyncWaitHandle.WaitOne(500))
-                                    {
-                                        Dns.EndGetHostAddresses(ar);
-                                    }
-                                }
-                                catch
-                                {
-                                }
+                                ResolveHostAddressesWithTimeout(domain, 500);
                             }
                         }
                     });
@@ -2407,7 +2421,7 @@ namespace RobloxDPITurbo
             {
                 if (sex.SocketErrorCode == SocketError.TimedOut)
                 {
-                    error = "Zaman aşımı";
+                    error = L.T("nt.status.timeout", "Zaman aşımı");
                 }
                 else
                 {
@@ -2582,7 +2596,7 @@ namespace RobloxDPITurbo
         {
             avgPingMs = null;
             jitterMs = null;
-            failStatus = "Ping Zaman Aşımı";
+            failStatus = L.T("nt.status.ping_timeout", "Ping Zaman Aşımı");
             errorMessage = null;
 
             if (pingCount < 1)
@@ -2634,7 +2648,7 @@ namespace RobloxDPITurbo
 
                 failStatus = lastNonSuccess != IPStatus.Unknown
                     ? string.Format("Ping: {0}", lastNonSuccess)
-                    : "Ping Zaman Aşımı";
+                    : L.T("nt.status.ping_timeout", "Ping Zaman Aşımı");
                 return false;
             }
             catch (Exception ex)
@@ -2648,7 +2662,7 @@ namespace RobloxDPITurbo
         private static DiagnosticCheckRow CheckWinDivertReadiness()
         {
             DiagnosticCheckRow row = new DiagnosticCheckRow();
-            row.CheckName = "WinDivert Sürücü ve Filtre";
+            row.CheckName = L.T("nt.diag.windivert.name", "WinDivert Sürücü ve Filtre");
 
             bool hasDll = ResolveFilePathInAppOrCwd("WinDivert.dll") != null;
             bool hasSys = ResolveFilePathInAppOrCwd("WinDivert64.sys") != null;
@@ -2659,8 +2673,8 @@ namespace RobloxDPITurbo
             if (hasDll && hasSys && filterOk)
             {
                 row.Passed = true;
-                row.Details = "WinDivert.dll ve WinDivert64.sys mevcut; filtre derlemesi başarılı.";
-                row.Recommendation = "Sürücü bileşenleri çalışmaya hazır.";
+                row.Details = L.T("nt.diag.windivert.ok_details", "WinDivert.dll ve WinDivert64.sys mevcut; filtre derlemesi başarılı.");
+                row.Recommendation = L.T("nt.diag.windivert.ok_rec", "Sürücü bileşenleri çalışmaya hazır.");
                 return row;
             }
 
@@ -2680,7 +2694,7 @@ namespace RobloxDPITurbo
 
             row.Passed = false;
             row.Details = string.Join(" | ", issues.ToArray());
-            row.Recommendation = "WinDivert.dll ve WinDivert64.sys dosyalarının uygulama klasöründe olduğundan ve antivirüs tarafından engellenmediğinden emin olun.";
+            row.Recommendation = L.T("nt.diag.windivert.fail_rec", "WinDivert.dll ve WinDivert64.sys dosyalarının uygulama klasöründe olduğundan ve antivirüs tarafından engellenmediğinden emin olun.");
             return row;
         }
 
@@ -2729,7 +2743,7 @@ namespace RobloxDPITurbo
         private static DiagnosticCheckRow CheckConflictingSoftware()
         {
             DiagnosticCheckRow row = new DiagnosticCheckRow();
-            row.CheckName = "Çakışan Yazılım / Servis";
+            row.CheckName = L.T("nt.diag.conflicts.name", "Çakışan Yazılım / Servis");
 
             HashSet<string> seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             List<string> conflicts = new List<string>();
@@ -2864,16 +2878,16 @@ namespace RobloxDPITurbo
             if (conflicts.Count == 0)
             {
                 row.Passed = true;
-                row.Details = "Çakışan DPI aracı (GoodbyeDPI/winws), WARP veya Kaspersky engeli algılanmadı.";
-                row.Recommendation = "Ek işlem gerekmiyor.";
+                row.Details = L.T("nt.diag.conflicts.ok_details", "Çakışan DPI aracı (GoodbyeDPI/winws), WARP veya Kaspersky engeli algılanmadı.");
+                row.Recommendation = L.T("nt.diag.conflicts.ok_rec", "Ek işlem gerekmiyor.");
             }
             else
             {
                 row.Passed = false;
-                row.Details = "Algılanan çakışmalar: " + string.Join(", ", conflicts.ToArray());
+                row.Details = L.FWithFallback("nt.diag.conflicts.found_fmt", "Algılanan çakışmalar: {0}", string.Join(", ", conflicts.ToArray()));
                 row.Recommendation = hasKaspersky
-                    ? "Kaspersky kullanıyorsanız WinDivert64.sys dosyasını güvenilir/istisna listesine ekleyin; diğer DPI veya WARP servislerini kapatın."
-                    : "Çakışan DPI araçlarını (GoodbyeDPI/winws) veya Cloudflare WARP servisini durdurup motoru yeniden başlatın.";
+                    ? L.T("nt.diag.conflicts.kaspersky_rec", "Kaspersky kullanıyorsanız WinDivert64.sys dosyasını güvenilir/istisna listesine ekleyin; diğer DPI veya WARP servislerini kapatın.")
+                    : L.T("nt.diag.conflicts.other_rec", "Çakışan DPI araçlarını (GoodbyeDPI/winws) veya Cloudflare WARP servisini durdurup motoru yeniden başlatın.");
             }
 
             return row;
@@ -2882,7 +2896,7 @@ namespace RobloxDPITurbo
         private static DiagnosticCheckRow CheckLiveHttpsTargets()
         {
             DiagnosticCheckRow row = new DiagnosticCheckRow();
-            row.CheckName = "Canlı HTTPS / TLS Erişimi";
+            row.CheckName = L.T("nt.diag.https.name", "Canlı HTTPS / TLS Erişimi");
 
             int passedCount;
             int totalCount;
@@ -2894,8 +2908,8 @@ namespace RobloxDPITurbo
             row.Passed = allPassed;
             row.Details = details;
             row.Recommendation = allPassed
-                ? "Roblox, CDN ve Discord hedeflerine TLS bağlantısı sağlıklı."
-                : "Erişim engeli veya zaman aşımı var. DPI motorunu başlatın ve Cloudflare veya Port 5353 (AdGuard/OpenDNS) DNS seçin.";
+                ? L.T("nt.diag.https.ok_rec", "Roblox, CDN ve Discord hedeflerine TLS bağlantısı sağlıklı.")
+                : L.T("nt.diag.https.fail_rec", "Erişim engeli veya zaman aşımı var. DPI motorunu başlatın ve Cloudflare veya Port 5353 (AdGuard/OpenDNS) DNS seçin.");
             return row;
         }
 
@@ -2984,7 +2998,7 @@ namespace RobloxDPITurbo
                 {
                     sw.Stop();
                     elapsedMs = (int)sw.ElapsedMilliseconds;
-                    errorMessage = "DNS çözümlenemedi";
+                    errorMessage = L.T("nt.status.dns_unresolved", "DNS çözümlenemedi");
                     return false;
                 }
 
@@ -3006,16 +3020,49 @@ namespace RobloxDPITurbo
                 using (TcpClient tcp = new TcpClient(AddressFamily.InterNetwork))
                 {
                     tcp.NoDelay = true;
-                    IAsyncResult connAr = tcp.BeginConnect(targetIp, 443, null, null);
-                    if (!connAr.AsyncWaitHandle.WaitOne(remainingMs))
+                    int connTimedOut = 0;
+                    int connEnded = 0;
+                    WaitHandle connWaitHandle = null;
+                    try
                     {
-                        try { tcp.Close(); } catch { }
-                        sw.Stop();
-                        elapsedMs = (int)sw.ElapsedMilliseconds;
-                        errorMessage = "TCP Zaman aşımı";
-                        return false;
+                        IAsyncResult connAr = tcp.BeginConnect(
+                            targetIp,
+                            443,
+                            delegate(IAsyncResult asyncRes)
+                            {
+                                if (Interlocked.CompareExchange(ref connTimedOut, 0, 0) != 0 &&
+                                    Interlocked.Exchange(ref connEnded, 1) == 0)
+                                {
+                                    try { tcp.EndConnect(asyncRes); } catch { }
+                                }
+                            },
+                            null);
+                        connWaitHandle = connAr.AsyncWaitHandle;
+                        if (!connWaitHandle.WaitOne(remainingMs))
+                        {
+                            Interlocked.Exchange(ref connTimedOut, 1);
+                            try { tcp.Close(); } catch { }
+                            if (connAr.IsCompleted && Interlocked.Exchange(ref connEnded, 1) == 0)
+                            {
+                                try { tcp.EndConnect(connAr); } catch { }
+                            }
+                            sw.Stop();
+                            elapsedMs = (int)sw.ElapsedMilliseconds;
+                            errorMessage = L.T("nt.status.tcp_timeout", "TCP Zaman aşımı");
+                            return false;
+                        }
+                        if (Interlocked.Exchange(ref connEnded, 1) == 0)
+                        {
+                            tcp.EndConnect(connAr);
+                        }
                     }
-                    tcp.EndConnect(connAr);
+                    finally
+                    {
+                        if (connWaitHandle != null)
+                        {
+                            try { connWaitHandle.Close(); } catch { }
+                        }
+                    }
 
                     int tlsTimeout = Math.Max(800, timeoutMs - (int)sw.ElapsedMilliseconds);
                     using (SslStream ssl = new SslStream(tcp.GetStream(), false))
@@ -3039,7 +3086,7 @@ namespace RobloxDPITurbo
 
                         if (bytesRead <= 0)
                         {
-                            errorMessage = "Bağlantı sıfırlandı (DPI/Engel)";
+                            errorMessage = L.T("nt.status.conn_reset_dpi", "Bağlantı sıfırlandı (DPI/Engel)");
                             return false;
                         }
 
@@ -3065,7 +3112,7 @@ namespace RobloxDPITurbo
                         if (statusCode >= 300 && statusCode < 400 &&
                             headerText.IndexOf("location: http://", StringComparison.OrdinalIgnoreCase) >= 0)
                         {
-                            errorMessage = "ISS Yönlendirme Engeli";
+                            errorMessage = L.T("nt.status.isp_redirect", "ISS Yönlendirme Engeli");
                             return false;
                         }
 
@@ -3083,14 +3130,14 @@ namespace RobloxDPITurbo
             {
                 sw.Stop();
                 elapsedMs = (int)sw.ElapsedMilliseconds;
-                errorMessage = "TLS/SSL sertifika hatası";
+                errorMessage = L.T("nt.status.tls_cert_err", "TLS/SSL sertifika hatası");
                 return false;
             }
             catch (IOException)
             {
                 sw.Stop();
                 elapsedMs = (int)sw.ElapsedMilliseconds;
-                errorMessage = "Bağlantı sıfırlandı (DPI/Engel)";
+                errorMessage = L.T("nt.status.conn_reset_dpi", "Bağlantı sıfırlandı (DPI/Engel)");
                 return false;
             }
             catch (SocketException sex)
@@ -3098,7 +3145,7 @@ namespace RobloxDPITurbo
                 sw.Stop();
                 elapsedMs = (int)sw.ElapsedMilliseconds;
                 errorMessage = sex.SocketErrorCode == SocketError.TimedOut
-                    ? "Zaman aşımı"
+                    ? L.T("nt.status.timeout", "Zaman aşımı")
                     : "Bağlantı reddedildi/sıfırlandı";
                 return false;
             }
@@ -3111,29 +3158,71 @@ namespace RobloxDPITurbo
             }
         }
 
-        private static IPAddress ResolveFreshIpv4WithTimeout(string host, int timeoutMs)
+        private static IPAddress[] ResolveHostAddressesWithTimeout(string host, int timeoutMs)
         {
+            if (string.IsNullOrEmpty(host))
+            {
+                return null;
+            }
+
+            int timedOutFlag = 0;
+            int endCalled = 0;
+            WaitHandle waitHandle = null;
             try
             {
-                IAsyncResult ar = Dns.BeginGetHostAddresses(host, null, null);
-                if (!ar.AsyncWaitHandle.WaitOne(timeoutMs))
+                IAsyncResult ar = Dns.BeginGetHostAddresses(
+                    host,
+                    delegate(IAsyncResult asyncRes)
+                    {
+                        if (Interlocked.CompareExchange(ref timedOutFlag, 0, 0) != 0 &&
+                            Interlocked.Exchange(ref endCalled, 1) == 0)
+                        {
+                            try { Dns.EndGetHostAddresses(asyncRes); } catch { }
+                        }
+                    },
+                    null);
+
+                waitHandle = ar.AsyncWaitHandle;
+                if (!waitHandle.WaitOne(timeoutMs))
                 {
+                    Interlocked.Exchange(ref timedOutFlag, 1);
+                    if (ar.IsCompleted && Interlocked.Exchange(ref endCalled, 1) == 0)
+                    {
+                        try { Dns.EndGetHostAddresses(ar); } catch { }
+                    }
                     return null;
                 }
-                IPAddress[] addrs = Dns.EndGetHostAddresses(ar);
-                if (addrs != null)
+
+                if (Interlocked.Exchange(ref endCalled, 1) == 0)
                 {
-                    for (int i = 0; i < addrs.Length; i++)
-                    {
-                        if (addrs[i] != null && addrs[i].AddressFamily == AddressFamily.InterNetwork)
-                        {
-                            return addrs[i];
-                        }
-                    }
+                    return Dns.EndGetHostAddresses(ar);
                 }
             }
             catch
             {
+            }
+            finally
+            {
+                if (waitHandle != null)
+                {
+                    try { waitHandle.Close(); } catch { }
+                }
+            }
+            return null;
+        }
+
+        private static IPAddress ResolveFreshIpv4WithTimeout(string host, int timeoutMs)
+        {
+            IPAddress[] addrs = ResolveHostAddressesWithTimeout(host, timeoutMs);
+            if (addrs != null)
+            {
+                for (int i = 0; i < addrs.Length; i++)
+                {
+                    if (addrs[i] != null && addrs[i].AddressFamily == AddressFamily.InterNetwork)
+                    {
+                        return addrs[i];
+                    }
+                }
             }
             return null;
         }
@@ -3195,7 +3284,7 @@ namespace RobloxDPITurbo
         private static DiagnosticCheckRow CheckDoHReachability()
         {
             DiagnosticCheckRow row = new DiagnosticCheckRow();
-            row.CheckName = "Şifreli DoH (1.1.1.1) Erişimi";
+            row.CheckName = L.T("nt.diag.doh.name", "Şifreli DoH (1.1.1.1) Erişimi");
 
             int statusCode;
             string body;
@@ -3221,20 +3310,20 @@ namespace RobloxDPITurbo
                 {
                     row.Passed = true;
                     string resolvedInfo = ipMatch.Success ? ipMatch.Groups[1].Value : "Yanıt alındı";
-                    row.Details = string.Format("1.1.1.1 DoH aktif ({0} ms) — tr.rbxcdn.com -> {1}", elapsedMs, resolvedInfo);
-                    row.Recommendation = "Şifreli DoH sorguları sorunsuz çalışıyor.";
+                    row.Details = L.FWithFallback("nt.diag.doh.ok_details_fmt", "1.1.1.1 DoH aktif ({0} ms) — tr.rbxcdn.com -> {1}", elapsedMs, resolvedInfo);
+                    row.Recommendation = L.T("nt.diag.doh.ok_rec", "Şifreli DoH sorguları sorunsuz çalışıyor.");
                     return row;
                 }
 
                 row.Passed = false;
-                row.Details = string.Format("DoH beklenmeyen yanıt döndürdü (HTTP {0}, {1} ms).", statusCode, elapsedMs);
-                row.Recommendation = "Ağınızda DoH engeli olabilir; DPI motorunu ve Port 5353 DNS seçeneğini deneyin.";
+                row.Details = L.FWithFallback("nt.diag.doh.unexpected_fmt", "DoH beklenmeyen yanıt döndürdü (HTTP {0}, {1} ms).", statusCode, elapsedMs);
+                row.Recommendation = L.T("nt.diag.doh.unexpected_rec", "Ağınızda DoH engeli olabilir; DPI motorunu ve Port 5353 DNS seçeneğini deneyin.");
                 return row;
             }
 
             row.Passed = false;
-            row.Details = string.Format("1.1.1.1 DoH erişilemedi ({0}).", string.IsNullOrEmpty(err) ? "Bilinmeyen hata" : err);
-            row.Recommendation = "İnternet bağlantınızı veya güvenlik duvarınızı kontrol edin; DNS olarak AdGuard/OpenDNS (Port 5353) deneyin.";
+            row.Details = L.FWithFallback("nt.diag.doh.unreachable_fmt", "1.1.1.1 DoH erişilemedi ({0}).", string.IsNullOrEmpty(err) ? "Bilinmeyen hata" : err);
+            row.Recommendation = L.T("nt.diag.doh.unreachable_rec", "İnternet bağlantınızı veya güvenlik duvarınızı kontrol edin; DNS olarak AdGuard/OpenDNS (Port 5353) deneyin.");
             return row;
         }
 
@@ -3297,17 +3386,80 @@ namespace RobloxDPITurbo
                     req.Accept = acceptHeader;
                 }
 
-                IAsyncResult ar = req.BeginGetResponse(null, null);
-                if (!ar.AsyncWaitHandle.WaitOne(timeoutMs))
+                int reqTimedOut = 0;
+                int reqEnded = 0;
+                WaitHandle respWaitHandle = null;
+                HttpWebResponse resp = null;
+                try
                 {
-                    try { req.Abort(); } catch { }
+                    IAsyncResult ar = req.BeginGetResponse(
+                        delegate(IAsyncResult asyncRes)
+                        {
+                            if (Interlocked.CompareExchange(ref reqTimedOut, 0, 0) != 0 &&
+                                Interlocked.Exchange(ref reqEnded, 1) == 0)
+                            {
+                                try
+                                {
+                                    WebResponse lateResp = req.EndGetResponse(asyncRes);
+                                    if (lateResp != null)
+                                    {
+                                        lateResp.Close();
+                                    }
+                                }
+                                catch
+                                {
+                                }
+                            }
+                        },
+                        null);
+
+                    respWaitHandle = ar.AsyncWaitHandle;
+                    if (!respWaitHandle.WaitOne(timeoutMs))
+                    {
+                        Interlocked.Exchange(ref reqTimedOut, 1);
+                        try { req.Abort(); } catch { }
+                        if (ar.IsCompleted && Interlocked.Exchange(ref reqEnded, 1) == 0)
+                        {
+                            try
+                            {
+                                WebResponse lateResp = req.EndGetResponse(ar);
+                                if (lateResp != null)
+                                {
+                                    lateResp.Close();
+                                }
+                            }
+                            catch
+                            {
+                            }
+                        }
+                        sw.Stop();
+                        elapsedMs = (int)sw.ElapsedMilliseconds;
+                        errorMessage = L.T("nt.status.timeout", "Zaman aşımı");
+                        return false;
+                    }
+
+                    if (Interlocked.Exchange(ref reqEnded, 1) == 0)
+                    {
+                        resp = (HttpWebResponse)req.EndGetResponse(ar);
+                    }
+                }
+                finally
+                {
+                    if (respWaitHandle != null)
+                    {
+                        try { respWaitHandle.Close(); } catch { }
+                    }
+                }
+
+                if (resp == null)
+                {
                     sw.Stop();
                     elapsedMs = (int)sw.ElapsedMilliseconds;
-                    errorMessage = "Zaman aşımı";
+                    errorMessage = L.T("nt.status.timeout", "Zaman aşımı");
                     return false;
                 }
 
-                using (HttpWebResponse resp = (HttpWebResponse)req.EndGetResponse(ar))
+                using (resp)
                 {
                     statusCode = (int)resp.StatusCode;
                     if (readBody)
@@ -3478,34 +3630,116 @@ namespace RobloxDPITurbo
             return true;
         }
 
-        private static string ReadFileTailUtf8(string filePath, int maxBytes)
+        private static bool TryFindLatestRobloxConnectInLog(
+            string filePath,
+            out string ipStr,
+            out string portStr,
+            out bool sawDisconnectAfterLastConnect)
         {
+            ipStr = null;
+            portStr = null;
+            sawDisconnectAfterLastConnect = false;
+
+            const int ChunkSize = 256 * 1024;
+            const int OverlapBytes = 256;
+            const long MaxScanBytes = 32L * 1024L * 1024L;
+
             using (FileStream fs = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
             {
-                long len = fs.Length;
-                if (len <= 0)
+                long fileLen = fs.Length;
+                if (fileLen <= 0)
                 {
-                    return string.Empty;
+                    return false;
                 }
 
-                long start = len > maxBytes ? len - maxBytes : 0;
-                int toRead = (int)(len - start);
-                fs.Seek(start, SeekOrigin.Begin);
+                long minPos = fileLen > MaxScanBytes ? fileLen - MaxScanBytes : 0;
+                long chunkEnd = fileLen;
+                bool sawNewerDisconnect = false;
+                byte[] buf = new byte[ChunkSize];
 
-                byte[] buf = new byte[toRead];
-                int offset = 0;
-                while (offset < toRead)
+                while (chunkEnd > minPos)
                 {
-                    int read = fs.Read(buf, offset, toRead - offset);
-                    if (read <= 0)
+                    long chunkStart = chunkEnd - ChunkSize;
+                    if (chunkStart < minPos)
+                    {
+                        chunkStart = minPos;
+                    }
+
+                    int toRead = (int)(chunkEnd - chunkStart);
+                    fs.Seek(chunkStart, SeekOrigin.Begin);
+
+                    int offset = 0;
+                    while (offset < toRead)
+                    {
+                        int read = fs.Read(buf, offset, toRead - offset);
+                        if (read <= 0)
+                        {
+                            break;
+                        }
+                        offset += read;
+                    }
+
+                    if (offset > 0)
+                    {
+                        int decodeStart = 0;
+                        if (chunkStart > 0)
+                        {
+                            // Skip leading UTF-8 continuation bytes (10xxxxxx) if chunkStart landed mid-character
+                            int maxSkip = offset < 4 ? offset : 4;
+                            while (decodeStart < maxSkip && (buf[decodeStart] & 0xC0) == 0x80)
+                            {
+                                decodeStart++;
+                            }
+                        }
+
+                        string chunkText = decodeStart < offset
+                            ? Encoding.UTF8.GetString(buf, decodeStart, offset - decodeStart)
+                            : string.Empty;
+
+                        if (!string.IsNullOrEmpty(chunkText))
+                        {
+                            MatchCollection matches = RobloxConnectRegex.Matches(chunkText);
+                            if (matches.Count > 0)
+                            {
+                                Match lastInChunk = matches[matches.Count - 1];
+                                int afterIdx = lastInChunk.Index + lastInChunk.Length;
+                                bool disconnectedInSameChunk =
+                                    afterIdx < chunkText.Length &&
+                                    RobloxDisconnectRegex.IsMatch(chunkText, afterIdx);
+
+                                if (sawNewerDisconnect || disconnectedInSameChunk)
+                                {
+                                    sawDisconnectAfterLastConnect = true;
+                                    return false;
+                                }
+
+                                ipStr = lastInChunk.Groups[1].Value;
+                                portStr = lastInChunk.Groups[2].Value;
+                                return true;
+                            }
+
+                            if (!sawNewerDisconnect && RobloxDisconnectRegex.IsMatch(chunkText))
+                            {
+                                sawNewerDisconnect = true;
+                            }
+                        }
+                    }
+
+                    if (chunkStart <= minPos)
                     {
                         break;
                     }
-                    offset += read;
-                }
 
-                return offset > 0 ? Encoding.UTF8.GetString(buf, 0, offset) : string.Empty;
+                    long nextEnd = chunkStart + OverlapBytes;
+                    if (nextEnd >= chunkEnd)
+                    {
+                        break;
+                    }
+                    chunkEnd = nextEnd;
+                }
             }
+
+            return false;
         }
 
         private static string MapRobloxServerRegion(IPAddress ip)
@@ -3519,7 +3753,7 @@ namespace RobloxDPITurbo
             isEuropean = false;
             if (ip == null)
             {
-                return "Roblox Oyun Sunucusu";
+                return L.T("nt.roblox.game_server", "Roblox Oyun Sunucusu");
             }
 
             byte[] b = ip.GetAddressBytes();
@@ -3539,12 +3773,12 @@ namespace RobloxDPITurbo
                 if (sub == 33 || sub == 119)
                 {
                     isEuropean = true;
-                    return "Londra (UK)";
+                    return L.T("nt.roblox.london", "Londra (UK)");
                 }
                 if (sub == 31 || sub == 124)
                 {
                     isEuropean = true;
-                    return "Varşova (PL)";
+                    return L.T("nt.roblox.warsaw", "Varşova (PL)");
                 }
                 if (sub == 4 || sub == 122)
                 {
@@ -3554,18 +3788,18 @@ namespace RobloxDPITurbo
                 if (IsUsNorthAmericaRobloxSubnet(sub))
                 {
                     isEuropean = false;
-                    return "Kuzey Amerika (US)";
+                    return L.T("nt.roblox.us", "Kuzey Amerika (US)");
                 }
                 if (sub == 50 || sub == 54 || sub == 98 || sub == 105 || sub == 120)
                 {
                     isEuropean = false;
-                    return "Asya (SG/JP)";
+                    return L.T("nt.roblox.asia", "Asya (SG/JP)");
                 }
                 isEuropean = false;
-                return "Roblox Global Sunucu";
+                return L.T("nt.roblox.global", "Roblox Global Sunucu");
             }
 
-            return "Roblox Oyun Sunucusu";
+            return L.T("nt.roblox.game_server", "Roblox Oyun Sunucusu");
         }
 
         private static bool IsUsNorthAmericaRobloxSubnet(byte sub)
