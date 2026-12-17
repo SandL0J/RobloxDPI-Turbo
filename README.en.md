@@ -85,5 +85,5 @@ To run your self-compiled `SandDPI.exe`, place `x64\WinDivert.dll` and `x64\WinD
 ---
 
 <div align="center">
-  <sub>Open-source software licensed under <a href="LICENSE">GPL-3.0</a>. Third-party library licenses are available in the <a href="licenses"><code>licenses/</code></a> folder (WinDivert · GoodbyeDPI · getline · uthash).</sub>
+  <sub>Open-source software licensed under <a href="LICENSE">GPL-3.0</a>. Network driver license is included in the <a href="licenses/LICENSE-windivert.txt"><code>licenses/</code></a> folder (WinDivert 2.2).</sub>
 </div>

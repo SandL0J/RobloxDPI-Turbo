@@ -85,5 +85,5 @@ Kendi derlediğin `SandDPI.exe`'yi çalıştırmak için resmi açık kaynak [Wi
 ---
 
 <div align="center">
-  <sub><a href="LICENSE">GPL-3.0</a> lisansı ile ücretsiz ve açık kaynak olarak geliştirilmektedir. Kullanılan açık kaynak kütüphanelerin lisansları <a href="licenses"><code>licenses/</code></a> klasöründe yer alır (WinDivert · GoodbyeDPI · getline · uthash).</sub>
+  <sub><a href="LICENSE">GPL-3.0</a> lisansı ile ücretsiz ve açık kaynak olarak geliştirilmektedir. Ağ sürücüsü lisansı <a href="licenses/LICENSE-windivert.txt"><code>licenses/</code></a> klasöründe yer alır (WinDivert 2.2).</sub>
 </div>
