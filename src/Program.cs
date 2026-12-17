@@ -4,12 +4,12 @@ using System.Runtime.InteropServices;
 using System.Threading;
 using System.Windows.Forms;
 
-namespace RobloxDPITurbo
+namespace SandDPI
 {
     internal static class Program
     {
-        private const string SingleInstanceMutexName = @"Global\RobloxDPITurbo_SingleInstance";
-        internal const string ShowExistingMessageName = "VeloDPI_ShowExistingInstance_Msg";
+        private const string SingleInstanceMutexName = @"Global\SandDPI_SingleInstance";
+        internal const string ShowExistingMessageName = "SandDPI_ShowExistingInstance_Msg";
         private static readonly IntPtr HwndBroadcast = new IntPtr(0xFFFF);
 
         [DllImport("user32.dll", CharSet = CharSet.Unicode)]
@@ -57,8 +57,8 @@ namespace RobloxDPITurbo
                 if (!signalled)
                 {
                     MessageBox.Show(
-                        "VeloDPI zaten çalışıyor!\nLütfen sistem tepsisini (sağ alt saat yanındaki kalkan simgesi) kontrol edin.",
-                        "VeloDPI",
+                        "SandDPI zaten çalışıyor!\nLütfen sistem tepsisini (sağ alt saat yanındaki kalkan simgesi) kontrol edin.",
+                        "SandDPI",
                         MessageBoxButtons.OK,
                         MessageBoxIcon.Information);
                 }

@@ -74,9 +74,9 @@
     <path d="M51.5 29L36.5 50.5H47.5L44.5 67L59.5 45.5H48.5L51.5 29Z" fill="url(#boltGrad)"/>
   </g>
 
-  <text x="292" y="258" fill="url(#titleGrad)" font-family="'Segoe UI', Arial, sans-serif" font-size="82" font-weight="800" letter-spacing="-2">VeloDPI</text>
-  <text x="296" y="308" fill="#CBD5E1" font-family="'Segoe UI', Arial, sans-serif" font-size="24" font-weight="500">Roblox &amp; Discord için ücretsiz, VPN'siz Windows DPI aracı</text>
-  <text x="296" y="344" fill="#94A3B8" font-family="'Segoe UI', Arial, sans-serif" font-size="18.5" font-weight="400">Free, open-source Windows DPI tool for Roblox &amp; Discord — no VPN, no speed loss</text>
+  <text x="292" y="258" fill="url(#titleGrad)" font-family="'Segoe UI', Arial, sans-serif" font-size="82" font-weight="800" letter-spacing="-2">SandDPI</text>
+  <text x="296" y="308" fill="#CBD5E1" font-family="'Segoe UI', Arial, sans-serif" font-size="24" font-weight="500">VPN'siz, hız kayıpsız, açık kaynaklı akıllı Windows DPI aracı</text>
+  <text x="296" y="344" fill="#94A3B8" font-family="'Segoe UI', Arial, sans-serif" font-size="18.5" font-weight="400">Free, open-source, zero-speed-loss Windows DPI tool — no VPN required</text>
 
   <!-- Feature cards row -->
   <g transform="translate(104, 412)" font-family="'Segoe UI', Arial, sans-serif">

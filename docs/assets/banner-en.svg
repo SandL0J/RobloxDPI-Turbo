@@ -1,0 +1,197 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="340" viewBox="0 0 1200 340" fill="none">
+  <defs>
+    <style>
+      @keyframes pulseGlow {
+        0%, 100% { opacity: 0.45; }
+        50% { opacity: 0.95; }
+      }
+      @keyframes dotPulse {
+        0%, 100% { opacity: 1; transform: scale(1); }
+        50% { opacity: 0.45; transform: scale(0.85); }
+      }
+      @keyframes streamFlow {
+        0% { stroke-dashoffset: 320; }
+        100% { stroke-dashoffset: 0; }
+      }
+      @keyframes streamFlowSlow {
+        0% { stroke-dashoffset: 420; }
+        100% { stroke-dashoffset: 0; }
+      }
+      @keyframes scanSweep {
+        0% { transform: translateX(-220px); opacity: 0; }
+        25% { opacity: 0.5; }
+        75% { opacity: 0.5; }
+        100% { transform: translateX(1260px); opacity: 0; }
+      }
+      @keyframes pingWave {
+        0%, 100% { stroke-dashoffset: 0; }
+        50% { stroke-dashoffset: -28; }
+      }
+      .glow-breath { animation: pulseGlow 4.2s ease-in-out infinite; }
+      .live-dot { transform-box: fill-box; transform-origin: center; animation: dotPulse 2s ease-in-out infinite; }
+      .flow-fast { stroke-dasharray: 28 292; animation: streamFlow 2.6s linear infinite; }
+      .flow-mid { stroke-dasharray: 42 378; animation: streamFlowSlow 3.8s linear infinite; }
+      .flow-delay { stroke-dasharray: 22 298; animation: streamFlow 3.1s linear -1.4s infinite; }
+      .sweep { animation: scanSweep 7s ease-in-out infinite; }
+      .wave-line { stroke-dasharray: 6 4; animation: pingWave 2.4s linear infinite; }
+    </style>
+
+    <linearGradient id="bgBase" x1="0" y1="0" x2="1200" y2="340" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#05080F"/>
+      <stop offset="48%" stop-color="#0A111D"/>
+      <stop offset="100%" stop-color="#061216"/>
+    </linearGradient>
+
+    <radialGradient id="ambientEmerald" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(210 170) rotate(8) scale(380 230)">
+      <stop offset="0%" stop-color="#10B981" stop-opacity="0.30"/>
+      <stop offset="55%" stop-color="#10B981" stop-opacity="0.07"/>
+      <stop offset="100%" stop-color="#10B981" stop-opacity="0"/>
+    </radialGradient>
+
+    <radialGradient id="ambientBlue" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(1010 90) rotate(-14) scale(380 220)">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.22"/>
+      <stop offset="60%" stop-color="#3B82F6" stop-opacity="0.05"/>
+      <stop offset="100%" stop-color="#3B82F6" stop-opacity="0"/>
+    </radialGradient>
+
+    <linearGradient id="sweepGrad" x1="0" y1="0" x2="220" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#34D399" stop-opacity="0"/>
+      <stop offset="50%" stop-color="#34D399" stop-opacity="0.07"/>
+      <stop offset="100%" stop-color="#34D399" stop-opacity="0"/>
+    </linearGradient>
+
+    <linearGradient id="frameGrad" x1="0" y1="0" x2="1200" y2="340" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#10B981" stop-opacity="0.65"/>
+      <stop offset="50%" stop-color="#34D399" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#38BDF8" stop-opacity="0.55"/>
+    </linearGradient>
+
+    <linearGradient id="logoFrame" x1="0" y1="0" x2="96" y2="96" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#6EE7B7"/>
+      <stop offset="55%" stop-color="#10B981"/>
+      <stop offset="100%" stop-color="#047857"/>
+    </linearGradient>
+
+    <linearGradient id="logoFill" x1="12" y1="12" x2="84" y2="84" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#122236"/>
+      <stop offset="100%" stop-color="#070C14"/>
+    </linearGradient>
+
+    <linearGradient id="boltFill" x1="36" y1="26" x2="62" y2="70" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#D1FAE5"/>
+      <stop offset="50%" stop-color="#34D399"/>
+      <stop offset="100%" stop-color="#059669"/>
+    </linearGradient>
+
+    <linearGradient id="wordmark" x1="0" y1="0" x2="340" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="68%" stop-color="#ECFFF7"/>
+      <stop offset="100%" stop-color="#6EE7B7"/>
+    </linearGradient>
+
+    <linearGradient id="chartArea" x1="0" y1="0" x2="0" y2="56" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#10B981" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#10B981" stop-opacity="0"/>
+    </linearGradient>
+
+    <pattern id="microGrid" x="0" y="0" width="26" height="26" patternUnits="userSpaceOnUse">
+      <circle cx="1.5" cy="1.5" r="1" fill="#FFFFFF" fill-opacity="0.055"/>
+    </pattern>
+
+    <clipPath id="outerClip">
+      <rect x="1" y="1" width="1198" height="338" rx="24"/>
+    </clipPath>
+  </defs>
+
+  <g clip-path="url(#outerClip)">
+    <!-- Background layers -->
+    <rect width="1200" height="340" fill="url(#bgBase)"/>
+    <rect width="1200" height="340" fill="url(#microGrid)"/>
+    <rect width="1200" height="340" fill="url(#ambientEmerald)" class="glow-breath"/>
+    <rect width="1200" height="340" fill="url(#ambientBlue)"/>
+
+    <!-- Subtle light sweep -->
+    <rect class="sweep" x="0" y="0" width="220" height="340" fill="url(#sweepGrad)"/>
+
+    <!-- Animated fiber-optic network streams (kept cleanly clear of typography) -->
+    <g fill="none" stroke-linecap="round" opacity="0.55">
+      <!-- Base rails -->
+      <path d="M-20 318 C240 318, 480 312, 720 296 S960 210, 1220 120" stroke="#10B981" stroke-opacity="0.18" stroke-width="1.5"/>
+      <path d="M-20 330 C280 330, 520 326, 760 308 S1000 245, 1220 168" stroke="#38BDF8" stroke-opacity="0.16" stroke-width="1.5"/>
+      <path d="M580 18 C740 24, 920 38, 1220 56" stroke="#34D399" stroke-opacity="0.14" stroke-width="1.2"/>
+
+      <!-- Moving luminous packets -->
+      <path class="flow-fast" d="M-20 318 C240 318, 480 312, 720 296 S960 210, 1220 120" stroke="#34D399" stroke-width="2.4"/>
+      <path class="flow-mid" d="M-20 330 C280 330, 520 326, 760 308 S1000 245, 1220 168" stroke="#60A5FA" stroke-width="2.1"/>
+      <path class="flow-delay" d="M580 18 C740 24, 920 38, 1220 56" stroke="#A7F3D0" stroke-width="1.9"/>
+    </g>
+
+    <!-- Top status badge -->
+    <g transform="translate(68, 42)">
+      <rect width="332" height="30" rx="15" fill="#10B981" fill-opacity="0.12" stroke="#10B981" stroke-opacity="0.42"/>
+      <circle class="live-dot" cx="17" cy="15" r="4.2" fill="#34D399"/>
+      <text x="31" y="19.5" fill="#A7F3D0" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Arial, sans-serif" font-size="12" font-weight="600" letter-spacing="0.45">OPEN-SOURCE HOBBY PROJECT  ·  WINDOWS x64</text>
+    </g>
+
+    <!-- Iconic emblem -->
+    <g transform="translate(68, 96) scale(1.32)">
+      <rect x="4" y="4" width="88" height="88" rx="24" fill="url(#logoFill)" stroke="url(#logoFrame)" stroke-width="2.2"/>
+      <path d="M48 18L72 28.5V46.5C72 61.8 61.6 74.6 48 79C34.4 74.6 24 61.8 24 46.5V28.5L48 18Z" fill="#10B981" fill-opacity="0.12" stroke="url(#logoFrame)" stroke-width="2.1" stroke-linejoin="round"/>
+      <path d="M51.5 28.5L36.5 50.5H47.5L44.5 67.5L59.5 45.5H48.5L51.5 28.5Z" fill="url(#boltFill)"/>
+    </g>
+
+    <!-- Brand & plain-language value prop -->
+    <text x="224" y="160" fill="url(#wordmark)" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Arial, sans-serif" font-size="60" font-weight="800" letter-spacing="-1.6">SandDPI</text>
+    <text x="226" y="196" fill="#E2E8F0" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Arial, sans-serif" font-size="19.5" font-weight="500">Smart, zero-speed-loss Windows DPI tool — no VPN</text>
+    <text x="226" y="222" fill="#94A3B8" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Arial, sans-serif" font-size="14" font-weight="400">No .bat/.cmd scripts · Auto-finds lightest working tier · Never touches banks or anti-cheat</text>
+
+    <!-- Clean bottom tags -->
+    <g transform="translate(226, 250)" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Arial, sans-serif" font-size="12.5" font-weight="600">
+      <rect x="0" y="0" width="136" height="32" rx="10" fill="#0D1928" fill-opacity="0.92" stroke="#10B981" stroke-opacity="0.38"/>
+      <text x="16" y="20.5" fill="#6EE7B7">⚡ 0% Speed Loss</text>
+
+      <rect x="148" y="0" width="152" height="32" rx="10" fill="#0D1928" fill-opacity="0.92" stroke="#38BDF8" stroke-opacity="0.38"/>
+      <text x="164" y="20.5" fill="#93C5FD">🌐 ISP Quick Presets</text>
+
+      <rect x="312" y="0" width="154" height="32" rx="10" fill="#0D1928" fill-opacity="0.92" stroke="#10B981" stroke-opacity="0.38"/>
+      <text x="328" y="20.5" fill="#6EE7B7">🛡️ Safe Whitelist</text>
+
+      <rect x="478" y="0" width="156" height="32" rx="10" fill="#0D1928" fill-opacity="0.92" stroke="#38BDF8" stroke-opacity="0.38"/>
+      <text x="494" y="20.5" fill="#93C5FD">🔒 5x Encrypted DNS</text>
+    </g>
+
+    <!-- Right-side live glassmorphic telemetry widget -->
+    <g transform="translate(888, 56)">
+      <rect x="0" y="0" width="252" height="228" rx="18" fill="#0A1320" fill-opacity="0.86" stroke="#FFFFFF" stroke-opacity="0.11"/>
+      <!-- Header -->
+      <circle class="live-dot" cx="22" cy="24" r="4.5" fill="#10B981"/>
+      <text x="35" y="28" fill="#CBD5E1" font-family="'Segoe UI', Arial, sans-serif" font-size="11.5" font-weight="700" letter-spacing="0.6">LIVE CONNECTION SUMMARY</text>
+      <line x1="18" y1="44" x2="234" y2="44" stroke="#FFFFFF" stroke-opacity="0.08"/>
+
+      <!-- Ping metric + animated mini graph -->
+      <text x="18" y="68" fill="#94A3B8" font-family="'Segoe UI', Arial, sans-serif" font-size="11">Live Latency</text>
+      <text x="234" y="72" text-anchor="end" fill="#34D399" font-family="Consolas, 'Courier New', monospace" font-size="20" font-weight="700">5 ms</text>
+
+      <g transform="translate(18, 82)">
+        <rect width="216" height="54" rx="10" fill="#070D17" stroke="#10B981" stroke-opacity="0.18"/>
+        <path d="M8 38 L36 35 L64 37 L92 31 L120 34 L148 29 L176 32 L208 26 L208 48 L8 48 Z" fill="url(#chartArea)"/>
+        <path d="M8 38 L36 35 L64 37 L92 31 L120 34 L148 29 L176 32 L208 26" stroke="#34D399" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+        <path class="wave-line" d="M8 38 L36 35 L64 37 L92 31 L120 34 L148 29 L176 32 L208 26" stroke="#A7F3D0" stroke-width="2" fill="none" stroke-linecap="round"/>
+        <circle class="live-dot" cx="208" cy="26" r="3.5" fill="#6EE7B7"/>
+      </g>
+
+      <!-- Bottom key-value rows -->
+      <text x="18" y="160" fill="#94A3B8" font-family="'Segoe UI', Arial, sans-serif" font-size="11.5">Speed / Ping Impact</text>
+      <text x="234" y="160" text-anchor="end" fill="#34D399" font-family="Consolas, monospace" font-size="12.5" font-weight="700">0% Loss</text>
+
+      <text x="18" y="184" fill="#94A3B8" font-family="'Segoe UI', Arial, sans-serif" font-size="11.5">Encrypted DNS (DoH)</text>
+      <text x="234" y="184" text-anchor="end" fill="#F8FAFC" font-family="Consolas, monospace" font-size="12.5" font-weight="700">5 Failover</text>
+
+      <text x="18" y="208" fill="#94A3B8" font-family="'Segoe UI', Arial, sans-serif" font-size="11.5">Driver</text>
+      <text x="234" y="208" text-anchor="end" fill="#60A5FA" font-family="Consolas, monospace" font-size="12" font-weight="700">WinDivert 2.2 x64</text>
+    </g>
+  </g>
+
+  <!-- Outer subtle neon border -->
+  <rect x="1" y="1" width="1198" height="338" rx="24" stroke="url(#frameGrad)" stroke-width="1.5"/>
+</svg>

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -17,7 +17,7 @@ using System.Threading.Tasks;
 using System.Windows.Forms;
 using Microsoft.Win32;
 
-namespace RobloxDPITurbo
+namespace SandDPI
 {
     public sealed class MainForm : Form
     {
@@ -43,7 +43,7 @@ namespace RobloxDPITurbo
         private static readonly Color ThemeMuted = Color.FromArgb(142, 146, 160);        // #8E92A0
 
         private const string AppVersion = NetworkTools.CurrentVersion;
-        private const string SettingsRegPath = @"Software\RobloxDPITurbo";
+        private const string SettingsRegPath = @"Software\SandDPI";
         private const string SettingsFileName = "settings.json";
         private const string DohCacheFileName = "doh_cache.txt";
         private const string RelativeBlacklistDisplay = @"lists\roblox_discord_only.txt";
@@ -697,7 +697,7 @@ namespace RobloxDPITurbo
                 string tipText = _engine.IsRunning
                     ? L.T("tray.tip.started_hotkey", "DPI Motoru Başlatıldı (Ctrl+Shift+D)")
                     : L.T("tray.tip.stopped_hotkey", "DPI Motoru Durduruldu (Ctrl+Shift+D)");
-                _notifyIcon.ShowBalloonTip(2000, "VeloDPI", tipText, ToolTipIcon.Info);
+                _notifyIcon.ShowBalloonTip(2000, "SandDPI", tipText, ToolTipIcon.Info);
             }
         }
 
@@ -869,7 +869,7 @@ namespace RobloxDPITurbo
 
             _lblCompactTitle = new Label();
             _lblCompactTitle.UseMnemonic = false;
-            _lblCompactTitle.Text = "VeloDPI v" + AppVersion;
+            _lblCompactTitle.Text = "SandDPI v" + AppVersion;
             _lblCompactTitle.Font = new Font("Segoe UI", 12.0F, FontStyle.Bold);
             _lblCompactTitle.ForeColor = ThemeText;
             _lblCompactTitle.AutoSize = true;
@@ -1222,7 +1222,7 @@ namespace RobloxDPITurbo
 
             _lblHeaderTitle = new Label();
             _lblHeaderTitle.UseMnemonic = false;
-            _lblHeaderTitle.Text = "VeloDPI";
+            _lblHeaderTitle.Text = "SandDPI";
             _lblHeaderTitle.Font = new Font("Segoe UI", 13.0F, FontStyle.Bold);
             _lblHeaderTitle.ForeColor = ThemeText;
             _lblHeaderTitle.AutoSize = true;
@@ -3405,7 +3405,7 @@ namespace RobloxDPITurbo
 
             _notifyIcon = new NotifyIcon();
             _notifyIcon.Icon = _trayStatusIcon != null ? _trayStatusIcon : _appIcon;
-            _notifyIcon.Text = "VeloDPI — Kapalı";
+            _notifyIcon.Text = "SandDPI — Kapalı";
             _notifyIcon.ContextMenuStrip = _trayMenu;
             _notifyIcon.Visible = true;
             _notifyIcon.DoubleClick += delegate(object sender, EventArgs e) { ShowFromTray(); };
@@ -3871,7 +3871,7 @@ namespace RobloxDPITurbo
                 SetMiniOverlayVisible(true);
             }
 
-            QueueLog("[BİLGİ] VeloDPI v" + AppVersion + " Akıllı Kademeli Motor başlatıldı.");
+            QueueLog("[BİLGİ] SandDPI v" + AppVersion + " Akıllı Kademeli Motor başlatıldı.");
             QueueLog("[BİLGİ] Alan adı listesi: " + RelativeBlacklistDisplay + " | Kısayollar: Ctrl+Shift+D, Ctrl+Shift+O");
 
             Task.Run(delegate
@@ -3944,7 +3944,7 @@ namespace RobloxDPITurbo
                 _trayTipShown = true;
                 _notifyIcon.ShowBalloonTip(
                     2500,
-                    "VeloDPI",
+                    "SandDPI",
                     L.T("tray.tip.minimized", "Uygulama sağ alt sistem tepsisinde çalışmaya devam ediyor (Kısayol: Ctrl+Shift+D)."),
                     ToolTipIcon.Info);
             }
@@ -4232,7 +4232,7 @@ namespace RobloxDPITurbo
 
             if ((!this.Visible || this.WindowState == FormWindowState.Minimized) && _notifyIcon != null)
             {
-                _notifyIcon.ShowBalloonTip(3500, L.T("tray.tip.autoescalate_title", "VeloDPI — Otomatik Yükseltme"), msg, ToolTipIcon.Warning);
+                _notifyIcon.ShowBalloonTip(3500, L.T("tray.tip.autoescalate_title", "SandDPI — Otomatik Yükseltme"), msg, ToolTipIcon.Warning);
             }
         }
 
@@ -4807,7 +4807,7 @@ namespace RobloxDPITurbo
                 {
                     _notifyIcon.ShowBalloonTip(
                         2500,
-                        L.T("tray.tip.gamemode_title", "VeloDPI — Oyun Modu"),
+                        L.T("tray.tip.gamemode_title", "SandDPI — Oyun Modu"),
                         L.T("tray.tip.gamemode_body", "Roblox/Discord algılandı; DPI motoru otomatik başlatıldı."),
                         ToolTipIcon.Info);
                 }
@@ -5020,7 +5020,7 @@ namespace RobloxDPITurbo
                     QueueLog("[HATA] " + missingMsg);
                     if (!silentOnError)
                     {
-                        MessageBox.Show(missingMsg, "VeloDPI", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                        MessageBox.Show(missingMsg, "SandDPI", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                     }
                     UpdateRunningVisualState(false);
                     return;
@@ -5049,14 +5049,14 @@ namespace RobloxDPITurbo
                 {
                     if (_notifyIcon != null)
                     {
-                        _notifyIcon.ShowBalloonTip(4000, L.T("tray.tip.start_err_title", "VeloDPI — Başlatma Hatası"), errText, ToolTipIcon.Error);
+                        _notifyIcon.ShowBalloonTip(4000, L.T("tray.tip.start_err_title", "SandDPI — Başlatma Hatası"), errText, ToolTipIcon.Error);
                     }
                 }
                 else
                 {
                     MessageBox.Show(
                         L.F("dlg.engine.start_err_fmt", errText),
-                        L.T("dlg.engine_error_title", "VeloDPI — Hata"),
+                        L.T("dlg.engine_error_title", "SandDPI — Hata"),
                         MessageBoxButtons.OK,
                         MessageBoxIcon.Error);
                 }
@@ -5334,7 +5334,7 @@ namespace RobloxDPITurbo
 
             if (_lblHeaderTitle != null)
             {
-                _lblHeaderTitle.Text = L.T("header.title", "VeloDPI");
+                _lblHeaderTitle.Text = L.T("header.title", "SandDPI");
                 if (_lblVersionPill != null)
                 {
                     _lblVersionPill.Location = new Point(_lblHeaderTitle.Left + _lblHeaderTitle.PreferredWidth + Dpi(8), Dpi(24));
@@ -5689,7 +5689,7 @@ namespace RobloxDPITurbo
                 }
                 if (_notifyIcon != null)
                 {
-                    _notifyIcon.Text = L.T("tray.notify_active", "VeloDPI — Aktif");
+                    _notifyIcon.Text = L.T("tray.notify_active", "SandDPI — Aktif");
                 }
             }
             else
@@ -5729,7 +5729,7 @@ namespace RobloxDPITurbo
                 }
                 if (_notifyIcon != null)
                 {
-                    _notifyIcon.Text = L.T("tray.notify_stopped", "VeloDPI — Kapalı");
+                    _notifyIcon.Text = L.T("tray.notify_stopped", "SandDPI — Kapalı");
                 }
             }
 
@@ -6075,7 +6075,7 @@ namespace RobloxDPITurbo
                     {
                         _notifyIcon.ShowBalloonTip(
                             3500,
-                            "VeloDPI — Yüksek Ping Uyarısı",
+                            "SandDPI — Yüksek Ping Uyarısı",
                             advice,
                             ToolTipIcon.Warning);
                     }
@@ -7576,7 +7576,7 @@ namespace RobloxDPITurbo
             {
                 sfd.Title = L.T("dlg.report.title", "Tanı ve Destek Raporunu Dışa Aktar");
                 sfd.Filter = L.T("dlg.report.filter", "Metin Raporu (*.txt)|*.txt|Tüm Dosyalar (*.*)|*.*");
-                sfd.FileName = string.Format("VeloDPI-Rapor-{0:yyyyMMdd-HHmm}.txt", DateTime.Now);
+                sfd.FileName = string.Format("SandDPI-Rapor-{0:yyyyMMdd-HHmm}.txt", DateTime.Now);
 
                 if (sfd.ShowDialog(this) != DialogResult.OK)
                 {
@@ -7594,7 +7594,7 @@ namespace RobloxDPITurbo
                     }
 
                     StringBuilder sb = new StringBuilder();
-                    sb.AppendLine("=== VeloDPI v" + AppVersion + " Destek & Tanı Raporu ===");
+                    sb.AppendLine("=== SandDPI v" + AppVersion + " Destek & Tanı Raporu ===");
                     sb.AppendLine("Oluşturulma: " + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"));
                     sb.AppendLine("Çalışma Profili: " + _cboProfile.Text);
                     sb.AppendLine("DNS Ayarı: " + _cboDns.Text);
@@ -7690,7 +7690,7 @@ namespace RobloxDPITurbo
 
                     File.WriteAllText(sfd.FileName, sb.ToString(), new UTF8Encoding(false));
                     QueueLog("[OK] Destek & tanı raporu dışa aktarıldı.");
-                    MessageBox.Show(L.T("dlg.report.saved", "Destek ve tanı raporu başarıyla dışa aktarıldı."), "VeloDPI", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    MessageBox.Show(L.T("dlg.report.saved", "Destek ve tanı raporu başarıyla dışa aktarıldı."), "SandDPI", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 }
                 catch (Exception ex)
                 {
@@ -7785,7 +7785,7 @@ namespace RobloxDPITurbo
                             QueueLog("[UYARI] Güncelleme kontrolü başarısız: " + msg);
                             if (showDialogOnResult)
                             {
-                                MessageBox.Show(L.F("update.err_dialog_fmt", msg), "VeloDPI", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                                MessageBox.Show(L.F("update.err_dialog_fmt", msg), "SandDPI", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                             }
                             return;
                         }
@@ -7797,7 +7797,7 @@ namespace RobloxDPITurbo
                             QueueLog("[UYARI] Güncelleme kontrolü: " + res.ErrorMessage);
                             if (showDialogOnResult)
                             {
-                                MessageBox.Show(L.F("update.err_dialog_fmt", res.ErrorMessage), "VeloDPI", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                                MessageBox.Show(L.F("update.err_dialog_fmt", res.ErrorMessage), "SandDPI", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                             }
                             return;
                         }
@@ -7819,11 +7819,11 @@ namespace RobloxDPITurbo
                                 {
                                     DialogResult dr = MessageBox.Show(
                                         string.Format(
-                                            "VeloDPI v{1} ({0} -> {1})\n\n{2}",
+                                            "SandDPI v{1} ({0} -> {1})\n\n{2}",
                                             res.CurrentVersion,
                                             res.LatestVersion,
                                             L.T("update.install_prompt", "Yeni sürüm indirilsin ve otomatik kurulsun mu?")),
-                                        "VeloDPI",
+                                        "SandDPI",
                                         MessageBoxButtons.YesNo,
                                         MessageBoxIcon.Information);
 
@@ -7964,7 +7964,7 @@ namespace RobloxDPITurbo
                             _lblDiagnosticsSummary.Text = failMsg;
                             _lblDiagnosticsSummary.ForeColor = ThemeAmber;
                             QueueLog("[UYARI] Otomatik güncelleme başarısız: " + failMsg);
-                            MessageBox.Show(failMsg, "VeloDPI", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                            MessageBox.Show(failMsg, "SandDPI", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                             return;
                         }
 
@@ -7991,7 +7991,7 @@ namespace RobloxDPITurbo
                             _lblDiagnosticsSummary.Text = launchMsg;
                             _lblDiagnosticsSummary.ForeColor = ThemeAmber;
                             QueueLog("[HATA] " + launchMsg);
-                            MessageBox.Show(launchMsg, "VeloDPI", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                            MessageBox.Show(launchMsg, "SandDPI", MessageBoxButtons.OK, MessageBoxIcon.Error);
                             return;
                         }
 
@@ -8114,8 +8114,8 @@ namespace RobloxDPITurbo
             using (SaveFileDialog sfd = new SaveFileDialog())
             {
                 sfd.Title = L.T("dlg.profile.export_title", "Profil ve Alan Adı Listesini Dışa Aktar");
-                sfd.Filter = L.T("dlg.profile.filter", "VeloDPI Profil (*.json)|*.json|Tüm Dosyalar (*.*)|*.*");
-                sfd.FileName = "VeloDPI-Profil.json";
+                sfd.Filter = L.T("dlg.profile.filter", "SandDPI Profil (*.json)|*.json|Tüm Dosyalar (*.*)|*.*");
+                sfd.FileName = "SandDPI-Profil.json";
 
                 if (sfd.ShowDialog(this) != DialogResult.OK)
                 {
@@ -8128,7 +8128,7 @@ namespace RobloxDPITurbo
                     string json = BuildSettingsJsonText(domains);
                     File.WriteAllText(sfd.FileName, json, new UTF8Encoding(false));
                     QueueLog(string.Format("[OK] Profil dışa aktarıldı ({0} alan adı).", domains.Count));
-                    MessageBox.Show(L.T("dlg.profile.exported", "Profil ve alan adı listesi başarıyla dışa aktarıldı."), "VeloDPI", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    MessageBox.Show(L.T("dlg.profile.exported", "Profil ve alan adı listesi başarıyla dışa aktarıldı."), "SandDPI", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 }
                 catch (Exception ex)
                 {
@@ -8169,7 +8169,7 @@ namespace RobloxDPITurbo
             using (OpenFileDialog ofd = new OpenFileDialog())
             {
                 ofd.Title = L.T("dlg.profile.import_title", "Profil Dosyası İçe Aktar");
-                ofd.Filter = L.T("dlg.profile.filter", "VeloDPI Profil (*.json)|*.json|Tüm Dosyalar (*.*)|*.*");
+                ofd.Filter = L.T("dlg.profile.filter", "SandDPI Profil (*.json)|*.json|Tüm Dosyalar (*.*)|*.*");
 
                 if (ofd.ShowDialog(this) != DialogResult.OK)
                 {
@@ -8256,7 +8256,7 @@ namespace RobloxDPITurbo
                     string doneMsg = savedImportedDomains
                         ? L.T("dlg.profile.imported_with_domains", "Profil ve alan adı listesi başarıyla içe aktarıldı ve kaydedildi.")
                         : L.T("dlg.profile.imported", "Profil başarıyla içe aktarıldı.");
-                    MessageBox.Show(doneMsg, "VeloDPI", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    MessageBox.Show(doneMsg, "SandDPI", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 }
                 catch (Exception ex)
                 {
@@ -8532,7 +8532,7 @@ namespace RobloxDPITurbo
                     }
                     MessageBox.Show(
                         L.F("dlg.domains.saved_whitelist_fmt", cleanLines.Count, _engine.IsRunning ? L.T("dlg.domains.saved_whitelist_live_suffix", " ve canlı motora uygulandı") : string.Empty),
-                        "VeloDPI",
+                        "SandDPI",
                         MessageBoxButtons.OK,
                         MessageBoxIcon.Information);
                 }
@@ -8541,7 +8541,7 @@ namespace RobloxDPITurbo
                     _engine.ReloadBlacklist(_blacklistPath);
                     MessageBox.Show(
                         L.F("dlg.domains.saved_live_fmt", cleanLines.Count),
-                        "VeloDPI",
+                        "SandDPI",
                         MessageBoxButtons.OK,
                         MessageBoxIcon.Information);
                 }
@@ -8549,7 +8549,7 @@ namespace RobloxDPITurbo
                 {
                     MessageBox.Show(
                         L.F("dlg.domains.saved_fmt", cleanLines.Count),
-                        "VeloDPI",
+                        "SandDPI",
                         MessageBoxButtons.OK,
                         MessageBoxIcon.Information);
                 }
@@ -8723,7 +8723,7 @@ namespace RobloxDPITurbo
                 QueueLog("[HATA] Otomatik başlatma ayarı değiştirilemedi: " + errMsg);
                 MessageBox.Show(
                     L.F("dlg.autostart.err_fmt", errMsg),
-                    L.T("dlg.engine_error_title", "VeloDPI — Hata"),
+                    L.T("dlg.engine_error_title", "SandDPI — Hata"),
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error);
                 return;
@@ -9598,7 +9598,7 @@ namespace RobloxDPITurbo
 
             private readonly float _scale;
             private bool _isRunning;
-            private string _bodyText = "VeloDPI • Kapalı";
+            private string _bodyText = "SandDPI • Kapalı";
             private readonly Font _font;
             private readonly Pen _borderPen;
             private readonly SolidBrush _dotGreenBrush;
@@ -9620,7 +9620,7 @@ namespace RobloxDPITurbo
                 this.BackColor = ThemeBg;
                 this.ForeColor = ThemeText;
                 this.Opacity = 0.88;
-                _bodyText = L.T("overlay.stopped", "VeloDPI • Kapalı");
+                _bodyText = L.T("overlay.stopped", "SandDPI • Kapalı");
                 this.Text = "● " + _bodyText;
                 this.DoubleBuffered = true;
                 this.SetStyle(
@@ -9672,13 +9672,13 @@ namespace RobloxDPITurbo
                 string nextBody;
                 if (!isRunning)
                 {
-                    nextBody = L.T("overlay.stopped", "VeloDPI • Kapalı");
+                    nextBody = L.T("overlay.stopped", "SandDPI • Kapalı");
                 }
                 else
                 {
                     string safePing = string.IsNullOrEmpty(pingText) ? "-" : pingText;
                     string safeRegion = string.IsNullOrEmpty(regionText) ? L.T("overlay.ready", "Hazır") : regionText;
-                    nextBody = string.Format("VeloDPI • {0} • {1}", safePing, safeRegion);
+                    nextBody = string.Format("SandDPI • {0} • {1}", safePing, safeRegion);
                 }
 
                 if (_isRunning == isRunning && string.Equals(_bodyText, nextBody, StringComparison.Ordinal))

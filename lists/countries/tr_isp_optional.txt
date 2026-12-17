@@ -3,7 +3,7 @@
 # @name_tr: Türkiye — ISS Bazlı / Dönemsel (Ek)
 # @name_en: Turkey — ISP-Specific / Periodic (Extra)
 
-# VeloDPI Turkiye Opsiyonel Ek Filtre (ISS Bazli & Donemsel Bant Daraltma — Aralik 2026)
+# SandDPI Turkiye Opsiyonel Ek Filtre (ISS Bazli & Donemsel Bant Daraltma — Aralik 2026)
 # Kapsam: 16 servis | 28 tekil alan adi (Ana liste ile 0 cakisma; ihtiyaca gore etkinlestirin)
 # Uyari: Son bolumdeki sosyal medya siteleri normal zamanda aciktir; yalnizca daraltma aninda acin
 # === SUPERONLINE DPI / BAGLANTI SIFIRLAMA RAPORLANAN MESRU SITELER ===

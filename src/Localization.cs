@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 
-namespace RobloxDPITurbo
+namespace SandDPI
 {
     public static class L
     {
@@ -181,7 +181,7 @@ namespace RobloxDPITurbo
             Dictionary<string, string> d = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
             // Window & Sidebar Navigation
-            d["app.window_title_fmt"] = "VeloDPI v{0} — Akıllı Engel Aşma & Oyun Ağı Hızlandırıcı";
+            d["app.window_title_fmt"] = "SandDPI v{0} — Akıllı Engel Aşma & Oyun Ağı Hızlandırıcı";
             d["nav.overview"] = "⌂   Genel Bakış";
             d["nav.speedtest"] = "⚡  Hız Testi";
             d["nav.settings"] = "⚙   Ayarlar & Siteler";
@@ -194,7 +194,7 @@ namespace RobloxDPITurbo
             d["tab.diagnostics"] = "4. Otomatik Kurulum ve Test";
 
             // Header & Hero Selectors
-            d["header.title"] = "VeloDPI";
+            d["header.title"] = "SandDPI";
             d["header.subtitle"] = "Akıllı İnternet Hızlandırıcı • Ctrl+Shift+D";
             d["header.profile"] = "Çalışma Profili:";
             d["header.profile_short"] = "Profil";
@@ -513,7 +513,7 @@ namespace RobloxDPITurbo
             d["update.summary_available_fmt"] = "Yeni sürüm mevcut: v{0} (Mevcut: v{1})";
             d["update.summary_err_fmt"] = "Güncelleme kontrolü başarısız: {0}";
             d["update.err_dialog_fmt"] = "Güncelleme kontrolü başarısız:\n{0}";
-            d["update.browser_prompt_fmt"] = "VeloDPI için yeni bir sürüm yayınlandı!\n\nMevcut Sürüm: v{0}\nYeni Sürüm: v{1}\n\nİndirme sayfasını tarayıcıda açmak ister misiniz?";
+            d["update.browser_prompt_fmt"] = "SandDPI için yeni bir sürüm yayınlandı!\n\nMevcut Sürüm: v{0}\nYeni Sürüm: v{1}\n\nİndirme sayfasını tarayıcıda açmak ister misiniz?";
             d["update.download_failed"] = "Güncelleme indirilemedi.";
             d["update.launch_failed"] = "Güncelleyici başlatılamadı.";
 
@@ -535,26 +535,26 @@ namespace RobloxDPITurbo
             d["tray.flush_dns"] = "İnternet Önbelleğini Yenile";
             d["tray.check_update"] = "Güncelleme Kontrolü";
             d["tray.exit"] = "Tamamen Çıkış";
-            d["tray.notify_active"] = "VeloDPI — Aktif";
-            d["tray.notify_stopped"] = "VeloDPI — Kapalı";
+            d["tray.notify_active"] = "SandDPI — Aktif";
+            d["tray.notify_stopped"] = "SandDPI — Kapalı";
             d["tray.tip.started_hotkey"] = "DPI Motoru Başlatıldı (Ctrl+Shift+D)";
             d["tray.tip.stopped_hotkey"] = "DPI Motoru Durduruldu (Ctrl+Shift+D)";
             d["tray.tip.minimized"] = "Uygulama sağ alt sistem tepsisinde çalışmaya devam ediyor (Kısayol: Ctrl+Shift+D).";
-            d["tray.tip.autoescalate_title"] = "VeloDPI — Otomatik Yükseltme";
+            d["tray.tip.autoescalate_title"] = "SandDPI — Otomatik Yükseltme";
             d["tray.tip.autoescalate_fmt"] = "Erişim doğrulanamadı; otomatik üst kademeye geçildi: {0}";
-            d["tray.tip.gamemode_title"] = "VeloDPI — Oyun Modu";
+            d["tray.tip.gamemode_title"] = "SandDPI — Oyun Modu";
             d["tray.tip.gamemode_body"] = "Roblox/Discord algılandı; DPI motoru otomatik başlatıldı.";
-            d["tray.tip.start_err_title"] = "VeloDPI — Başlatma Hatası";
-            d["tray.tip.high_ping_title"] = "VeloDPI — Yüksek Ping Uyarısı";
+            d["tray.tip.start_err_title"] = "SandDPI — Başlatma Hatası";
+            d["tray.tip.high_ping_title"] = "SandDPI — Yüksek Ping Uyarısı";
 
             // In-Game Mini Overlay
-            d["overlay.stopped"] = "VeloDPI • Kapalı";
+            d["overlay.stopped"] = "SandDPI • Kapalı";
             d["overlay.ready"] = "Hazır";
 
             // Dialogs & MessageBoxes
             d["dlg.error_title"] = "Hata";
             d["dlg.info_title"] = "Bilgi";
-            d["dlg.engine_error_title"] = "VeloDPI — Hata";
+            d["dlg.engine_error_title"] = "SandDPI — Hata";
             d["dlg.dns.title"] = "Özel DNS (IPv4:Port)";
             d["dlg.dns.prompt"] = "Özel DNS IPv4 veya IPv4:Port girin (ör. 1.0.0.1 veya 94.140.15.15:5353):";
             d["dlg.dns.cancel"] = "İptal";
@@ -590,7 +590,7 @@ namespace RobloxDPITurbo
 
             d["dlg.profile.export_title"] = "Profil ve Alan Adı Listesini Dışa Aktar";
             d["dlg.profile.import_title"] = "Profil Dosyası İçe Aktar";
-            d["dlg.profile.filter"] = "VeloDPI Profil (*.json)|*.json|Tüm Dosyalar (*.*)|*.*";
+            d["dlg.profile.filter"] = "SandDPI Profil (*.json)|*.json|Tüm Dosyalar (*.*)|*.*";
             d["dlg.profile.exported"] = "Profil ve alan adı listesi başarıyla dışa aktarıldı.";
             d["dlg.profile.export_err_fmt"] = "Profil dışa aktarılamadı:\n{0}";
             d["dlg.profile.imported_with_domains"] = "Profil ve alan adı listesi başarıyla içe aktarıldı ve kaydedildi.";
@@ -619,7 +619,7 @@ namespace RobloxDPITurbo
             d["tip.compact_advanced"] = "Tüm sekmelere ve detaylı ayarlara erişmek için Gelişmiş Görünüme döner.";
             d["tip.compact_start_stop"] = "DPI engel aşma motorunu başlatır veya durdurur (Ctrl+Shift+D).";
             d["tip.compact_wizard"] = "Gelişmiş görünüme geçip tek tıkla en hafif çalışan ayarı otomatik bulur.";
-            d["tip.status_badge"] = "VeloDPI koruma motorunun o an aktif olup olmadığını gösterir.";
+            d["tip.status_badge"] = "SandDPI koruma motorunun o an aktif olup olmadığını gösterir.";
             d["tip.cbo_profile"] = "Engel aşma yöntemini seçin. Hangisini seçeceğinizden emin değilseniz '✨ En Hafif Ayarı Bul' sihirbazını kullanın.";
             d["tip.cbo_dns"] = "DNS sunucusunu seçin. ISS DNS engeli varsa Port 5353 veya Şifreli DoH seçeneklerini kullanın.";
             d["tip.custom_dns"] = "Özel DNS (IP:Port) adresi tanımlayın (ör. 1.0.0.1 veya 94.140.15.15:5353).";
@@ -666,7 +666,7 @@ namespace RobloxDPITurbo
             d["tip.btn_history"] = "Oturum boyunca bağlandığınız son 10 benzersiz Roblox oyun sunucusunu bölge ve ping bilgileriyle listeler.";
             d["tip.chk_stop_first"] = "Açıkken ilk çalışan en hafif kademede taramayı durdurur (hızlı kurulum); kapalıyken 6 kademenin tamamını karşılaştırır.";
             d["tip.btn_export_report"] = "Tanı, bölge ping ve temizlenmiş günlükleri yerel yol/kullanıcı adı olmadan .txt dosyasına aktarır.";
-            d["tip.btn_check_update"] = "GitHub üzerinde yeni bir VeloDPI sürümü yayınlanıp yayınlanmadığını kontrol eder.";
+            d["tip.btn_check_update"] = "GitHub üzerinde yeni bir SandDPI sürümü yayınlanıp yayınlanmadığını kontrol eder.";
 
             // NetworkTools User-Visible Strings (Grids, Wizard Tiers, Diagnostics, Regions)
             d["nt.region.istanbul_cdn"] = "İstanbul Roblox CDN";
@@ -757,7 +757,7 @@ namespace RobloxDPITurbo
             Dictionary<string, string> d = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
             // Window & Sidebar Navigation
-            d["app.window_title_fmt"] = "VeloDPI v{0} — Smart DPI Bypass & Game Network Accelerator";
+            d["app.window_title_fmt"] = "SandDPI v{0} — Smart DPI Bypass & Game Network Accelerator";
             d["nav.overview"] = "⌂   Overview";
             d["nav.speedtest"] = "⚡  Speed Test";
             d["nav.settings"] = "⚙   Settings & Sites";
@@ -770,7 +770,7 @@ namespace RobloxDPITurbo
             d["tab.diagnostics"] = "4. Auto Setup & Tests";
 
             // Header & Hero Selectors
-            d["header.title"] = "VeloDPI";
+            d["header.title"] = "SandDPI";
             d["header.subtitle"] = "Smart DPI Accelerator • Ctrl+Shift+D";
             d["header.profile"] = "Engine Profile:";
             d["header.profile_short"] = "Profile";
@@ -1089,7 +1089,7 @@ namespace RobloxDPITurbo
             d["update.summary_available_fmt"] = "New version available: v{0} (Current: v{1})";
             d["update.summary_err_fmt"] = "Update check failed: {0}";
             d["update.err_dialog_fmt"] = "Update check failed:\n{0}";
-            d["update.browser_prompt_fmt"] = "A new version of VeloDPI is available!\n\nCurrent Version: v{0}\nLatest Version: v{1}\n\nOpen the download page in your browser?";
+            d["update.browser_prompt_fmt"] = "A new version of SandDPI is available!\n\nCurrent Version: v{0}\nLatest Version: v{1}\n\nOpen the download page in your browser?";
             d["update.download_failed"] = "Failed to download update.";
             d["update.launch_failed"] = "Failed to launch updater helper.";
 
@@ -1111,26 +1111,26 @@ namespace RobloxDPITurbo
             d["tray.flush_dns"] = "Flush & Prewarm DNS";
             d["tray.check_update"] = "Check for Updates";
             d["tray.exit"] = "Exit Completely";
-            d["tray.notify_active"] = "VeloDPI — Active";
-            d["tray.notify_stopped"] = "VeloDPI — Stopped";
+            d["tray.notify_active"] = "SandDPI — Active";
+            d["tray.notify_stopped"] = "SandDPI — Stopped";
             d["tray.tip.started_hotkey"] = "DPI Engine Started (Ctrl+Shift+D)";
             d["tray.tip.stopped_hotkey"] = "DPI Engine Stopped (Ctrl+Shift+D)";
-            d["tray.tip.minimized"] = "VeloDPI continues running in the system tray (Shortcut: Ctrl+Shift+D).";
-            d["tray.tip.autoescalate_title"] = "VeloDPI — Auto-Escalation";
+            d["tray.tip.minimized"] = "SandDPI continues running in the system tray (Shortcut: Ctrl+Shift+D).";
+            d["tray.tip.autoescalate_title"] = "SandDPI — Auto-Escalation";
             d["tray.tip.autoescalate_fmt"] = "Connectivity failed; automatically escalated to: {0}";
-            d["tray.tip.gamemode_title"] = "VeloDPI — Game Mode";
+            d["tray.tip.gamemode_title"] = "SandDPI — Game Mode";
             d["tray.tip.gamemode_body"] = "Roblox/Discord detected; DPI engine started automatically.";
-            d["tray.tip.start_err_title"] = "VeloDPI — Startup Error";
-            d["tray.tip.high_ping_title"] = "VeloDPI — High Ping Warning";
+            d["tray.tip.start_err_title"] = "SandDPI — Startup Error";
+            d["tray.tip.high_ping_title"] = "SandDPI — High Ping Warning";
 
             // In-Game Mini Overlay
-            d["overlay.stopped"] = "VeloDPI • Stopped";
+            d["overlay.stopped"] = "SandDPI • Stopped";
             d["overlay.ready"] = "Ready";
 
             // Dialogs & MessageBoxes
             d["dlg.error_title"] = "Error";
             d["dlg.info_title"] = "Information";
-            d["dlg.engine_error_title"] = "VeloDPI — Error";
+            d["dlg.engine_error_title"] = "SandDPI — Error";
             d["dlg.dns.title"] = "Custom DNS (IPv4:Port)";
             d["dlg.dns.prompt"] = "Enter custom DNS IPv4 or IPv4:Port (e.g. 1.0.0.1 or 94.140.15.15:5353):";
             d["dlg.dns.cancel"] = "Cancel";
@@ -1143,7 +1143,7 @@ namespace RobloxDPITurbo
                 "1. Open Start > Windows Security > Virus & threat protection.\r\n" +
                 "2. Under 'Virus & threat protection settings', click 'Manage settings'.\r\n" +
                 "3. Under 'Exclusions', click 'Add or remove exclusions' > 'Add an exclusion' > 'Folder'.\r\n" +
-                "4. Select and confirm the VeloDPI application folder (containing WinDivert.dll and WinDivert64.sys).";
+                "4. Select and confirm the SandDPI application folder (containing WinDivert.dll and WinDivert64.sys).";
             d["dlg.defender.open_btn"] = "🛡️ Open Windows Security";
             d["dlg.defender.close_btn"] = "Close";
             d["dlg.defender.open_err_fmt"] = "Could not open Windows Security:\n{0}";
@@ -1166,7 +1166,7 @@ namespace RobloxDPITurbo
 
             d["dlg.profile.export_title"] = "Export Profile & Domain List";
             d["dlg.profile.import_title"] = "Import Profile File";
-            d["dlg.profile.filter"] = "VeloDPI Profile (*.json)|*.json|All Files (*.*)|*.*";
+            d["dlg.profile.filter"] = "SandDPI Profile (*.json)|*.json|All Files (*.*)|*.*";
             d["dlg.profile.exported"] = "Profile and domain list exported successfully.";
             d["dlg.profile.export_err_fmt"] = "Failed to export profile:\n{0}";
             d["dlg.profile.imported_with_domains"] = "Profile and domain list imported and saved successfully.";
@@ -1191,11 +1191,11 @@ namespace RobloxDPITurbo
             d["tip.compact_toggle"] = "Switches between Simple (Compact) View and full Advanced View.";
             d["tip.quick_wizard"] = "Tests from Tier 1 (lightest, 0% overhead) upward and applies the fastest working setup in one click.";
             d["tip.start_stop"] = "Starts or stops the DPI bypass engine. Global shortcut: Ctrl+Shift+D";
-            d["tip.exit_tray"] = "Minimizes VeloDPI to the system tray while keeping the engine running (the X button exits completely).";
+            d["tip.exit_tray"] = "Minimizes SandDPI to the system tray while keeping the engine running (the X button exits completely).";
             d["tip.compact_advanced"] = "Returns to Advanced View to access all pages and detailed settings.";
             d["tip.compact_start_stop"] = "Starts or stops the DPI bypass engine (Ctrl+Shift+D).";
             d["tip.compact_wizard"] = "Opens Advanced View and automatically finds the lightest working setup.";
-            d["tip.status_badge"] = "Shows whether the VeloDPI protection engine is currently active.";
+            d["tip.status_badge"] = "Shows whether the SandDPI protection engine is currently active.";
             d["tip.cbo_profile"] = "Select a DPI bypass method. Not sure? Use the '✨ Find Best Setup' wizard.";
             d["tip.cbo_dns"] = "Select a DNS server. If your ISP hijacks UDP 53 DNS, use Port 5353 or Encrypted DoH.";
             d["tip.custom_dns"] = "Configure a custom DNS (IPv4 or IPv4:Port, e.g. 1.0.0.1 or 94.140.15.15:5353).";
@@ -1242,7 +1242,7 @@ namespace RobloxDPITurbo
             d["tip.btn_history"] = "Lists the last 10 unique Roblox game servers joined during this session with region and ping.";
             d["tip.chk_stop_first"] = "When checked, stops at the first working lightest tier (fast setup); uncheck to benchmark all 6 tiers.";
             d["tip.btn_export_report"] = "Exports diagnostics, region ping, and sanitized logs (without local paths/usernames) to a .txt file.";
-            d["tip.btn_check_update"] = "Checks GitHub for a newer VeloDPI release and offers 1-click auto-update.";
+            d["tip.btn_check_update"] = "Checks GitHub for a newer SandDPI release and offers 1-click auto-update.";
 
             // NetworkTools User-Visible Strings (Grids, Wizard Tiers, Diagnostics, Regions)
             d["nt.region.istanbul_cdn"] = "Istanbul Roblox CDN";
@@ -1323,7 +1323,7 @@ namespace RobloxDPITurbo
             d["nt.diag.doh.unreachable_fmt"] = "1.1.1.1 DoH unreachable ({0}).";
             d["nt.diag.doh.unreachable_rec"] = "Check your internet/firewall connection or use AdGuard/OpenDNS (Port 5353).";
 
-            d["nt.tweaks.admin_denied"] = "Write access to HKLM registry was denied. Please run VeloDPI as Administrator.";
+            d["nt.tweaks.admin_denied"] = "Write access to HKLM registry was denied. Please run SandDPI as Administrator.";
 
             return d;
         }

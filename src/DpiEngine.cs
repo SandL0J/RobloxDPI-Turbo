@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.ComponentModel;
@@ -11,7 +11,7 @@ using System.ServiceProcess;
 using System.Text;
 using System.Threading;
 
-namespace RobloxDPITurbo
+namespace SandDPI
 {
     public enum DpiMode
     {

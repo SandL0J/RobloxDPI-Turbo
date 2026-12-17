@@ -1,4 +1,4 @@
-# VeloDPI - Hariç Tutma (Whitelist) Listesi
+# SandDPI - Hariç Tutma (Whitelist) Listesi
 # Bu listedeki alan adları ve tüm alt alan adları DPI müdahalesinden hariç tutulur
 # (sahte paket gönderilmez, TLS/HTTP parçalanmaz; trafik doğrudan iletilir).
 

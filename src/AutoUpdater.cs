@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Diagnostics;
 using System.IO;
 using System.IO.Compression;
@@ -8,7 +8,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 
-namespace RobloxDPITurbo
+namespace SandDPI
 {
     public sealed class UpdateDownloadResult
     {
@@ -22,9 +22,9 @@ namespace RobloxDPITurbo
 
     public static class AutoUpdater
     {
-        private const string RepoPathPrefix = "/SandL0J/RobloxDPI-Turbo/";
-        private const string TargetExeFileName = "RobloxDPITurbo.exe";
-        private const string UpdaterUserAgent = "RobloxDPITurbo-Updater/1.5.5";
+        private const string RepoPathPrefix = "/SandL0J/SandDPI/";
+        private const string TargetExeFileName = "SandDPI.exe";
+        private const string UpdaterUserAgent = "SandDPI-Updater/1.5.5";
         private const long MaxDownloadBytes = 150L * 1024L * 1024L;
         private const int HttpTimeoutMs = 30000;
         private const int MaxZipEntries = 512;
@@ -86,7 +86,7 @@ namespace RobloxDPITurbo
             string stagedExePath = Path.Combine(fullStagingDir, TargetExeFileName);
             if (!File.Exists(stagedExePath))
             {
-                error = "İndirilen paket içinde RobloxDPITurbo.exe bulunamadı.";
+                error = "İndirilen paket içinde SandDPI.exe bulunamadı.";
                 return false;
             }
 
@@ -105,7 +105,7 @@ namespace RobloxDPITurbo
             string tempDir = Path.GetTempPath();
             string scriptPath = Path.Combine(
                 tempDir,
-                "velodpi_update_" + Guid.NewGuid().ToString("N") + ".cmd");
+                "sanddpi_update_" + Guid.NewGuid().ToString("N") + ".cmd");
 
             StringBuilder sb = new StringBuilder();
             sb.AppendLine("@echo off");
@@ -205,7 +205,7 @@ namespace RobloxDPITurbo
 
             string stagingDir = Path.Combine(
                 Path.GetTempPath(),
-                "RobloxDPITurbo_Update_" + Guid.NewGuid().ToString("N"));
+                "SandDPI_Update_" + Guid.NewGuid().ToString("N"));
             string zipPath = Path.Combine(stagingDir, "update_package.zip");
 
             try
@@ -295,14 +295,14 @@ namespace RobloxDPITurbo
 
             if (!isGitHubHost)
             {
-                error = "Yalnızca GitHub (SandL0J/RobloxDPI-Turbo) indirme adreslerine izin verilir.";
+                error = "Yalnızca GitHub (SandL0J/SandDPI) indirme adreslerine izin verilir.";
                 return false;
             }
 
             if (string.Equals(host, "github.com", StringComparison.OrdinalIgnoreCase) &&
                 !uri.AbsolutePath.StartsWith(RepoPathPrefix, StringComparison.OrdinalIgnoreCase))
             {
-                error = "İndirme adresi SandL0J/RobloxDPI-Turbo deposuna ait değil.";
+                error = "İndirme adresi SandL0J/SandDPI deposuna ait değil.";
                 return false;
             }
 
@@ -489,7 +489,7 @@ namespace RobloxDPITurbo
 
                     if (exeEntry == null)
                     {
-                        error = "İndirilen ZIP paketinde RobloxDPITurbo.exe bulunamadı.";
+                        error = "İndirilen ZIP paketinde SandDPI.exe bulunamadı.";
                         return false;
                     }
 

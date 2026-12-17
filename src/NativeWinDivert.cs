@@ -1,7 +1,7 @@
-﻿using System;
+using System;
 using System.Runtime.InteropServices;
 
-namespace RobloxDPITurbo
+namespace SandDPI
 {
     /// <summary>
     /// WinDivert 2.2 native WINDIVERT_ADDRESS structure (80 bytes on x64/x86).

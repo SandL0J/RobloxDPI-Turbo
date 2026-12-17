@@ -1,6 +1,6 @@
-﻿<#
+<#
 .SYNOPSIS
-    VeloDPI GitHub vitrinindeki (README.md, banner.svg, download.svg, docs/index.html)
+    SandDPI GitHub vitrinindeki (README.md, banner.svg, download.svg, docs/index.html)
     sürüm numarası, indirme bağlantıları ve SHA-256 bilgilerini tek komutla senkronize eder.
 
 .EXAMPLE
@@ -19,7 +19,7 @@ $cleanVer = $Version.TrimStart('v', 'V')
 $tag = "v$cleanVer"
 
 $repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
-$exePath = Join-Path $repoRoot 'RobloxDPITurbo.exe'
+$exePath = Join-Path $repoRoot 'SandDPI.exe'
 
 $utf8NoBom = [System.Text.UTF8Encoding]::new($false)
 
@@ -56,7 +56,7 @@ foreach ($file in $targets) {
     Update-RegexInFile -Path $file -Pattern 'v\d+\.\d+\.\d+' -Replacement $tag
 }
 
-# 2. RobloxDPITurbo.exe varsa boyut ve SHA-256 değerlerini güncelle
+# 2. SandDPI.exe varsa boyut ve SHA-256 değerlerini güncelle
 if (Test-Path -LiteralPath $exePath) {
     $exeInfo = Get-Item -LiteralPath $exePath
     $byteStr = $exeInfo.Length.ToString('N0', [System.Globalization.CultureInfo]::GetCultureInfo('tr-TR'))
@@ -69,7 +69,7 @@ if (Test-Path -LiteralPath $exePath) {
     $shaBlockTr = @"
 <!-- RELEASE-SHA:START -->
 - **Sürüm:** ``$tag``
-- **Dosya:** ``RobloxDPITurbo.exe`` (``$byteStr`` bayt)
+- **Dosya:** ``SandDPI.exe`` (``$byteStr`` bayt)
 - **SHA-256:** ``$sha256``
 <!-- RELEASE-SHA:END -->
 "@
@@ -79,7 +79,7 @@ if (Test-Path -LiteralPath $exePath) {
     $shaBlockEn = @"
 <!-- RELEASE-SHA:START -->
 - **Version:** ``$tag``
-- **Binary:** ``RobloxDPITurbo.exe`` (``$byteStr`` bytes)
+- **Binary:** ``SandDPI.exe`` (``$byteStr`` bytes)
 - **SHA-256:** ``$sha256``
 <!-- RELEASE-SHA:END -->
 "@
@@ -90,7 +90,7 @@ if (Test-Path -LiteralPath $exePath) {
     Update-RegexInFile -Path $indexPath -Pattern '\(\s*v\d+\.\d+\.\d+\s*•\s*[\d\.]+\s*bayt\s*\)' -Replacement "($tag • $byteStr bayt)"
     Update-RegexInFile -Path $indexPath -Pattern '[A-F0-9]{64}' -Replacement $sha256
 } else {
-    Write-Warning "RobloxDPITurbo.exe bulunamadı; yalnızca sürüm etiketleri güncellendi."
+    Write-Warning "SandDPI.exe bulunamadı; yalnızca sürüm etiketleri güncellendi."
 }
 
 Write-Host "`nTamamlandı! Yeni sürüm özelliklerini CHANGELOG.md ve README.md (RELEASE-HIGHLIGHTS) içine eklemeyi unutmayın." -ForegroundColor Yellow

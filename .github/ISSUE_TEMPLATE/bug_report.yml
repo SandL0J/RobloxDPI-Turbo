@@ -1,5 +1,5 @@
 name: 🐛 Hata Bildirimi
-description: VeloDPI kullanımında karşılaştığınız bir sorunu veya bağlantı hatasını bildirin.
+description: SandDPI kullanımında karşılaştığınız bir sorunu veya bağlantı hatasını bildirin.
 title: "[Hata]: "
 labels: ["bug"]
 body:
@@ -10,7 +10,7 @@ body:
   - type: input
     id: version
     attributes:
-      label: VeloDPI Sürümü
+      label: SandDPI Sürümü
       description: Pencere başlığında yazan sürüm numarası.
       placeholder: "v1.5.5"
     validations:

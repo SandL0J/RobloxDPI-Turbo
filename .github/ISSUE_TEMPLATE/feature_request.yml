@@ -1,12 +1,12 @@
 name: ✨ Özellik İsteği
-description: VeloDPI için yeni bir özellik, ISS profili veya arayüz iyileştirmesi önerin.
+description: SandDPI için yeni bir özellik, ISS profili veya arayüz iyileştirmesi önerin.
 title: "[Öneri]: "
 labels: ["enhancement"]
 body:
   - type: markdown
     attributes:
       value: |
-        Fikirlerinizle VeloDPI'yı geliştirmemize yardımcı olduğunuz için teşekkürler!
+        Fikirlerinizle SandDPI'yı geliştirmemize yardımcı olduğunuz için teşekkürler!
   - type: textarea
     id: proposal
     attributes:

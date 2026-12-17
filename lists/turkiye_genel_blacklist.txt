@@ -3,7 +3,7 @@
 # @name_tr: Türkiye — Engelli Siteler (Ana Liste)
 # @name_en: Turkey — Blocked Sites (Main List)
 
-# VeloDPI Turkiye Uretim Alan Adi Filtresi (Ana Liste — Aralik 2026)
+# SandDPI Turkiye Uretim Alan Adi Filtresi (Ana Liste — Aralik 2026)
 # Kapsam: 158 dogrulanmis mesru servis | 229 tekil alan adi (0 tekrar, 0 ortak genel CDN)
 # Kaynaklar: IFOD/EngelliWeb (2023-2026), BTK/SCH/RTUK/SPK/MPI/SGB kararlari, OONI TR
 # === OYUNLAR, OYUN PLATFORMLARI & OYUN ICI SES/TOPLULUK ===

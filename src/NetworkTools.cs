@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Globalization;
@@ -17,7 +17,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Win32;
 
-namespace RobloxDPITurbo
+namespace SandDPI
 {
     public sealed class DnsBenchmarkRow
     {
@@ -141,16 +141,16 @@ namespace RobloxDPITurbo
     public static class NetworkTools
     {
         public const string CurrentVersion = "1.5.6";
-        public const string BrandName = "VeloDPI";
+        public const string BrandName = "SandDPI";
 
         [System.Runtime.InteropServices.DllImport("dnsapi.dll", EntryPoint = "DnsFlushResolverCache")]
         private static extern uint DnsFlushResolverCacheNative();
 
-        private const string AutoStartTaskName = "RobloxDPITurbo_AutoStart";
-        private const string GitHubLatestReleaseApiUrl = "https://api.github.com/repos/SandL0J/RobloxDPI-Turbo/releases/latest";
-        private const string GitHubReleasesFallbackUrl = "https://github.com/SandL0J/RobloxDPI-Turbo/releases";
+        private const string AutoStartTaskName = "SandDPI_AutoStart";
+        private const string GitHubLatestReleaseApiUrl = "https://api.github.com/repos/SandL0J/SandDPI/releases/latest";
+        private const string GitHubReleasesFallbackUrl = "https://github.com/SandL0J/SandDPI/releases";
         private const string DohCheckUrl = "https://1.1.1.1/dns-query?name=tr.rbxcdn.com&type=A";
-        private const string LatencyBackupRegPath = @"Software\RobloxDPITurbo\LatencyBackup";
+        private const string LatencyBackupRegPath = @"Software\SandDPI\LatencyBackup";
         private const string MultimediaSysProfileRegPath = @"SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile";
         private const string TcpipInterfacesRegPath = @"SYSTEM\CurrentControlSet\Services\Tcpip\Parameters\Interfaces";
         private static readonly object RngLock = new object();
@@ -2197,7 +2197,7 @@ namespace RobloxDPITurbo
                     "<?xml version=\"1.0\" encoding=\"UTF-16\"?>\r\n" +
                     "<Task version=\"1.2\" xmlns=\"http://schemas.microsoft.com/windows/2004/02/mit/task\">\r\n" +
                     "  <RegistrationInfo>\r\n" +
-                    "    <Description>VeloDPI otomatik baslatma gorevi</Description>\r\n" +
+                    "    <Description>SandDPI otomatik baslatma gorevi</Description>\r\n" +
                     "  </RegistrationInfo>\r\n" +
                     "  <Triggers>\r\n" +
                     "    <LogonTrigger>\r\n" +
@@ -2235,7 +2235,7 @@ namespace RobloxDPITurbo
                     "  </Actions>\r\n" +
                     "</Task>\r\n";
 
-                string tempXmlPath = Path.Combine(Path.GetTempPath(), "VeloDPI_AutoStart_" + Guid.NewGuid().ToString("N") + ".xml");
+                string tempXmlPath = Path.Combine(Path.GetTempPath(), "SandDPI_AutoStart_" + Guid.NewGuid().ToString("N") + ".xml");
                 string stdout = string.Empty;
                 string stderr = string.Empty;
                 int exitCode = -1;
@@ -3964,7 +3964,7 @@ namespace RobloxDPITurbo
 
             try
             {
-                string tempFile = Path.Combine(Path.GetTempPath(), "VeloDPI_ProbeList_" + Guid.NewGuid().ToString("N") + ".txt");
+                string tempFile = Path.Combine(Path.GetTempPath(), "SandDPI_ProbeList_" + Guid.NewGuid().ToString("N") + ".txt");
                 List<string> merged = new List<string>(existing);
                 File.WriteAllLines(tempFile, merged.ToArray(), new UTF8Encoding(false));
                 return tempFile;

@@ -1,7 +1,7 @@
 # Değişiklik Günlüğü (Changelog)
 
-**VeloDPI** projesindeki tüm önemli sürüm değişiklikleri bu dosyada kayıt altına alınır.
-Yeni sürümler [GitHub Releases](https://github.com/SandL0J/RobloxDPI-Turbo/releases) üzerinden yayımlanır ve uygulama içi **Tek Tık Güncelleyici** ile doğrudan indirilebilir.
+**SandDPI** projesindeki tüm önemli sürüm değişiklikleri bu dosyada kayıt altına alınır.
+Yeni sürümler [GitHub Releases](https://github.com/SandL0J/SandDPI/releases) üzerinden yayımlanır ve uygulama içi **Tek Tık Güncelleyici** ile doğrudan indirilebilir.
 
 ---
 

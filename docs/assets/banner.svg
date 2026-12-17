@@ -128,9 +128,9 @@
 
     <!-- Top status badge -->
     <g transform="translate(68, 42)">
-      <rect width="292" height="30" rx="15" fill="#10B981" fill-opacity="0.12" stroke="#10B981" stroke-opacity="0.42"/>
+      <rect width="332" height="30" rx="15" fill="#10B981" fill-opacity="0.12" stroke="#10B981" stroke-opacity="0.42"/>
       <circle class="live-dot" cx="17" cy="15" r="4.2" fill="#34D399"/>
-      <text x="31" y="19.5" fill="#A7F3D0" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Arial, sans-serif" font-size="12" font-weight="600" letter-spacing="0.45">AÇIK KAYNAK HOBİ PROJESİ  ·  v1.5.5</text>
+      <text x="31" y="19.5" fill="#A7F3D0" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Arial, sans-serif" font-size="12" font-weight="600" letter-spacing="0.45">AÇIK KAYNAK HOBİ PROJESİ  ·  WINDOWS x64</text>
     </g>
 
     <!-- Iconic emblem -->
@@ -141,7 +141,7 @@
     </g>
 
     <!-- Brand & plain-language value prop -->
-    <text x="224" y="160" fill="url(#wordmark)" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Arial, sans-serif" font-size="60" font-weight="800" letter-spacing="-1.6">VeloDPI</text>
+    <text x="224" y="160" fill="url(#wordmark)" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Arial, sans-serif" font-size="60" font-weight="800" letter-spacing="-1.6">SandDPI</text>
     <text x="226" y="196" fill="#E2E8F0" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Arial, sans-serif" font-size="19.5" font-weight="500">VPN'siz, hız kayıpsız akıllı Windows DPI aracı</text>
     <text x="226" y="222" fill="#94A3B8" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Arial, sans-serif" font-size="14" font-weight="400">Karmaşık .bat/.cmd dosyaları yok · Tek tıkla en hafif ayarı bulur · Banka ve oyun korumalarına dokunmaz</text>
 

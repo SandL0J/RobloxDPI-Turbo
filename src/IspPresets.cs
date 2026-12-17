@@ -1,6 +1,6 @@
 using System;
 
-namespace RobloxDPITurbo
+namespace SandDPI
 {
     public sealed class IspPreset
     {

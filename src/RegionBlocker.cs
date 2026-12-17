@@ -1,6 +1,6 @@
 using System;
 
-namespace RobloxDPITurbo
+namespace SandDPI
 {
     /// <summary>
     /// Zero-allocation IPv4 region classifier for Roblox AS22697 (128.116.0.0/16) UDMUX game servers.
